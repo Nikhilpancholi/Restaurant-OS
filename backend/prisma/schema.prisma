@@ -1,0 +1,683 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================
+// ENUMS
+// =========================================
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+  DELIVERY
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  COMPLETED
+  PAID
+  CANCELLED
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  CLEANING
+}
+
+enum KitchenTicketStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+}
+
+enum KitchenTicketItemStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  SEATED
+  CANCELLED
+  NO_SHOW
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  ALERT
+}
+
+enum StockTransactionType {
+  PURCHASE
+  USAGE
+  WASTAGE
+  ADJUSTMENT
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+enum StockReferenceType {
+  ORDER
+  PURCHASE
+  ADJUSTMENT
+  WASTAGE
+}
+
+// =========================================
+// STEP 1 — FOUNDATION
+// =========================================
+
+model Role {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+
+  employees Employee[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Employee {
+  id     String @id @default(cuid())
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  name     String
+  email    String  @unique
+  password String
+  phone    String?
+  isActive Boolean @default(true)
+
+  orders        Order[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  activityLogs  ActivityLog[]
+  shifts        Shift[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Customer {
+  id            String    @id @default(cuid())
+  name          String
+  phone         String?   @unique
+  email         String?   @unique
+  loyaltyPoints Int       @default(0)
+  lastVisit     DateTime?
+  totalOrders   Int       @default(0)
+
+  orders       Order[]
+  reservations Reservation[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model DiningTable {
+  id          String      @id @default(cuid())
+  tableNumber String      @unique
+  floor       String?
+  capacity    Int
+  status      TableStatus @default(AVAILABLE)
+
+  orders       Order[]
+  reservations Reservation[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+// =========================================
+// STEP 2 — MENU
+// =========================================
+
+model MenuCategory {
+  id           String  @id @default(cuid())
+  name         String  @unique
+  description  String?
+  displayOrder Int     @default(0)
+  isActive     Boolean @default(true)
+
+  menuItems MenuItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model MenuItem {
+  id         String       @id @default(cuid())
+  categoryId String
+  category   MenuCategory @relation(fields: [categoryId], references: [id])
+
+  name        String
+  description String?
+  isAvailable Boolean @default(true)
+
+  images         MenuItemImage[]
+  variants       MenuVariant[]
+  modifierGroups ModifierGroup[]
+  recipe         Recipe?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model MenuItemImage {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+
+  url          String
+  displayOrder Int    @default(0)
+
+  createdAt DateTime @default(now())
+}
+
+model MenuVariant {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+
+  name      String
+  price     Decimal @db.Decimal(10, 2)
+  isDefault Boolean @default(false)
+
+  orderItems OrderItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@unique([menuItemId, name])
+}
+
+model ModifierGroup {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+
+  name       String
+  isRequired Boolean @default(false)
+  minSelect  Int     @default(0)
+  maxSelect  Int     @default(1)
+
+  modifiers Modifier[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Modifier {
+  id              String        @id @default(cuid())
+  modifierGroupId String
+  modifierGroup   ModifierGroup @relation(fields: [modifierGroupId], references: [id])
+
+  name            String
+  priceAdjustment Decimal @default(0) @db.Decimal(10, 2)
+  isAvailable     Boolean @default(true)
+
+  orderItemModifiers OrderItemModifier[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@unique([modifierGroupId, name])
+}
+
+model OrderItemModifier {
+  id String @id @default(cuid())
+
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+
+  modifierId String
+  modifier   Modifier @relation(fields: [modifierId], references: [id])
+
+  priceAdjustment Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@unique([orderItemId, modifierId])
+}
+
+// =========================================
+// STEP 3 — ORDERS
+// =========================================
+
+model Order {
+  id String @id @default(cuid())
+
+  tableId String?
+  table   DiningTable? @relation(fields: [tableId], references: [id], onDelete: SetNull)
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  orderType   OrderType
+  status      OrderStatus @default(PENDING)
+  totalAmount Decimal     @default(0) @db.Decimal(10, 2)
+
+  items         OrderItem[]
+  invoice       Invoice?
+  kitchenTicket KitchenTicket?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([employeeId])
+  @@index([customerId])
+  @@index([tableId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id String @id @default(cuid())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  variantId String
+  variant   MenuVariant @relation(fields: [variantId], references: [id])
+
+  quantity Int
+  price    Decimal @db.Decimal(10, 2)
+  notes    String?
+
+  modifiers         OrderItemModifier[]
+  kitchenTicketItem KitchenTicketItem?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+// =========================================
+// STEP 4 — KITCHEN
+// =========================================
+
+model KitchenTicket {
+  id String @id @default(cuid())
+
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  status KitchenTicketStatus @default(PENDING)
+
+  items KitchenTicketItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model KitchenTicketItem {
+  id String @id @default(cuid())
+
+  kitchenTicketId String
+  kitchenTicket   KitchenTicket @relation(fields: [kitchenTicketId], references: [id])
+
+  orderItemId String    @unique
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+
+  status KitchenTicketItemStatus @default(PENDING)
+  notes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Invoice {
+  id String @id @default(cuid())
+
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  discountId String?
+  discount   Discount? @relation(fields: [discountId], references: [id])
+
+  taxId String?
+  tax   Tax?    @relation(fields: [taxId], references: [id])
+
+  invoiceNumber  String  @unique
+  subtotal       Decimal @db.Decimal(10, 2)
+  taxAmount      Decimal @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal @db.Decimal(10, 2)
+
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  amount Decimal       @db.Decimal(10, 2)
+  method PaymentMethod
+  status PaymentStatus @default(PENDING)
+  paidAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}
+
+// =========================================
+// STEP 5 — INVENTORY
+// =========================================
+
+model Unit {
+  id           String @id @default(cuid())
+  name         String @unique
+  abbreviation String @unique
+
+  ingredients Ingredient[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ingredient {
+  id String @id @default(cuid())
+
+  unitId String
+  unit   Unit   @relation(fields: [unitId], references: [id])
+
+  name         String  @unique
+  reorderLevel Decimal @default(0) @db.Decimal(10, 2)
+  costPerUnit  Decimal @db.Decimal(10, 2)
+
+  recipeItems        RecipeItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  stock              Stock?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Recipe {
+  id String @id @default(cuid())
+
+  menuItemId String   @unique
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+
+  name          String
+  yieldQuantity Decimal @default(1) @db.Decimal(10, 2)
+
+  items RecipeItem[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model RecipeItem {
+  id String @id @default(cuid())
+
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id])
+
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+
+  quantityRequired Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@unique([recipeId, ingredientId])
+}
+
+model Supplier {
+  id            String  @id @default(cuid())
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model PurchaseOrder {
+  id String @id @default(cuid())
+
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+
+  orderDate   DateTime            @default(now())
+  status      PurchaseOrderStatus @default(DRAFT)
+  totalAmount Decimal             @default(0) @db.Decimal(10, 2)
+
+  items PurchaseOrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id String @id @default(cuid())
+
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+
+  quantity  Decimal @db.Decimal(10, 2)
+  unitPrice Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@unique([purchaseOrderId, ingredientId])
+}
+
+model Stock {
+  id String @id @default(cuid())
+
+  ingredientId String     @unique
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+
+  quantityAvailable Decimal @default(0) @db.Decimal(10, 2)
+
+  transactions StockTransaction[]
+
+  lastUpdated DateTime @updatedAt
+}
+
+model StockTransaction {
+  id String @id @default(cuid())
+
+  stockId String
+  stock   Stock  @relation(fields: [stockId], references: [id])
+
+  type          StockTransactionType
+  quantity      Decimal              @db.Decimal(10, 2)
+  referenceType StockReferenceType?
+  referenceId   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// =========================================
+// STEP 6 — ADVANCED
+// =========================================
+
+model Reservation {
+  id String @id @default(cuid())
+
+  tableId String
+  table   DiningTable @relation(fields: [tableId], references: [id])
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  reservationTime DateTime
+  partySize       Int
+  status          ReservationStatus @default(PENDING)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([reservationTime])
+}
+
+model Discount {
+  id        String       @id @default(cuid())
+  name      String
+  type      DiscountType
+  value     Decimal      @db.Decimal(10, 2)
+  code      String?      @unique
+  isActive  Boolean      @default(true)
+  validFrom DateTime?
+  validTo   DateTime?
+
+  invoices Invoice[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Tax {
+  id       String  @id @default(cuid())
+  name     String
+  rate     Decimal @db.Decimal(5, 2)
+  isActive Boolean @default(true)
+
+  invoices Invoice[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Shift {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  startTime DateTime
+  endTime   DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  title   String
+  message String
+  type    NotificationType @default(INFO)
+  isRead  Boolean          @default(false)
+
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  action     String
+  entityType String
+  entityId   String
+  oldValue   Json?
+  newValue   Json?
+
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  action      String
+  description String?
+  ipAddress   String?
+
+  createdAt DateTime @default(now())
+}
