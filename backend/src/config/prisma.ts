@@ -6,6 +6,7 @@
 
 
 import { PrismaClient } from "@prisma/client";
+// import { PrismaClient } from "../generated/prisma";
 
 declare global {
   // Prevent multiple Prisma clients during development (Hot Reload)
@@ -34,3 +35,4 @@ Too many connections
 
 This singleton pattern is the recommended approach for development.
 */
+
