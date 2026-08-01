@@ -9,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
 
 // =========================================
@@ -140,10 +140,28 @@ model Employee {
   auditLogs     AuditLog[]
   activityLogs  ActivityLog[]
   shifts        Shift[]
+  refreshTokens RefreshToken[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+}
+
+model RefreshToken {
+  id String @id @default(cuid())
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  tokenHash String @unique
+
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([employeeId])
+  @@index([expiresAt])
 }
 
 model Customer {
