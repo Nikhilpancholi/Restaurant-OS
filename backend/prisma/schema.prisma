@@ -4,12 +4,12 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
 }
 
 // =========================================
@@ -122,6 +122,8 @@ model Role {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("role")
 }
 
 model Employee {
@@ -145,6 +147,10 @@ model Employee {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  // Employee
+  @@index([roleId])
+  @@map("employee")
 }
 
 model RefreshToken {
@@ -162,6 +168,7 @@ model RefreshToken {
 
   @@index([employeeId])
   @@index([expiresAt])
+  @@map("refreshtoken")
 }
 
 model Customer {
@@ -179,6 +186,8 @@ model Customer {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("customer")
 }
 
 model DiningTable {
@@ -194,6 +203,8 @@ model DiningTable {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("diningtable")
 }
 
 // =========================================
@@ -212,6 +223,8 @@ model MenuCategory {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("menucategory")
 }
 
 model MenuItem {
@@ -231,6 +244,10 @@ model MenuItem {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  // MenuItem
+  @@index([categoryId])
+  @@map("menuitem")
 }
 
 model MenuItemImage {
@@ -242,6 +259,10 @@ model MenuItemImage {
   displayOrder Int    @default(0)
 
   createdAt DateTime @default(now())
+
+  // MenuItemImage
+  @@index([menuItemId])
+  @@map("menuitemimage")
 }
 
 model MenuVariant {
@@ -260,6 +281,7 @@ model MenuVariant {
   deletedAt DateTime?
 
   @@unique([menuItemId, name])
+  @@map("menuvariant")
 }
 
 model ModifierGroup {
@@ -277,6 +299,10 @@ model ModifierGroup {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  // ModifierGroup
+  @@index([menuItemId])
+  @@map("modifiergroup")
 }
 
 model Modifier {
@@ -295,6 +321,7 @@ model Modifier {
   deletedAt DateTime?
 
   @@unique([modifierGroupId, name])
+  @@map("modifier")
 }
 
 model OrderItemModifier {
@@ -311,6 +338,8 @@ model OrderItemModifier {
   createdAt DateTime @default(now())
 
   @@unique([orderItemId, modifierId])
+  @@index([modifierId], map: "orderitemmodifier_modifierId_idx")
+  @@map("orderitemmodifier")
 }
 
 // =========================================
@@ -346,6 +375,7 @@ model Order {
   @@index([tableId])
   @@index([status])
   @@index([createdAt])
+  @@map("order")
 }
 
 model OrderItem {
@@ -366,8 +396,12 @@ model OrderItem {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // orderId already indexed
 
   @@index([orderId])
+  // OrderItem
+  @@index([variantId])
+  @@map("orderitem")
 }
 
 // =========================================
@@ -388,6 +422,7 @@ model KitchenTicket {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  @@map("kitchenticket")
 }
 
 model KitchenTicketItem {
@@ -404,6 +439,11 @@ model KitchenTicketItem {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // orderItemId is @unique, so already indexed
+
+  // KitchenTicketItem
+  @@index([kitchenTicketId])
+  @@map("kitchenticketitem")
 }
 
 model Invoice {
@@ -428,6 +468,12 @@ model Invoice {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // orderId is @unique
+
+  // Invoice
+  @@index([discountId])
+  @@index([taxId])
+  @@map("invoice")
 }
 
 model Payment {
@@ -444,6 +490,9 @@ model Payment {
   createdAt DateTime @default(now())
 
   @@index([status])
+  // Payment
+  @@index([invoiceId])
+  @@map("payment")
 }
 
 // =========================================
@@ -459,6 +508,8 @@ model Unit {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@map("unit")
 }
 
 model Ingredient {
@@ -478,6 +529,10 @@ model Ingredient {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  // Ingredient
+  @@index([unitId])
+  @@map("ingredient")
 }
 
 model Recipe {
@@ -494,6 +549,8 @@ model Recipe {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("recipe")
 }
 
 model RecipeItem {
@@ -508,8 +565,12 @@ model RecipeItem {
   quantityRequired Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
+  // recipeId is already first field of @@unique([recipeId, ingredientId])
 
   @@unique([recipeId, ingredientId])
+  // RecipeItem
+  @@index([ingredientId])
+  @@map("recipeitem")
 }
 
 model Supplier {
@@ -525,6 +586,8 @@ model Supplier {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("supplier")
 }
 
 model PurchaseOrder {
@@ -543,6 +606,9 @@ model PurchaseOrder {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  // PurchaseOrder
+  @@index([supplierId])
+  @@map("purchaseorder")
 }
 
 model PurchaseOrderItem {
@@ -558,8 +624,12 @@ model PurchaseOrderItem {
   unitPrice Decimal @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
+  // purchaseOrderId already starts the compound unique index
 
   @@unique([purchaseOrderId, ingredientId])
+  // PurchaseOrderItem
+  @@index([ingredientId])
+  @@map("purchaseorderitem")
 }
 
 model Stock {
@@ -573,6 +643,8 @@ model Stock {
   transactions StockTransaction[]
 
   lastUpdated DateTime @updatedAt
+
+  @@map("stock")
 }
 
 model StockTransaction {
@@ -589,6 +661,9 @@ model StockTransaction {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  // StockTransaction
+  @@index([stockId])
+  @@map("stocktransaction")
 }
 
 // =========================================
@@ -613,6 +688,10 @@ model Reservation {
   deletedAt DateTime?
 
   @@index([reservationTime])
+  // Reservation
+  @@index([tableId])
+  @@index([customerId])
+  @@map("reservation")
 }
 
 model Discount {
@@ -630,6 +709,8 @@ model Discount {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("discount")
 }
 
 model Tax {
@@ -643,6 +724,8 @@ model Tax {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  @@map("tax")
 }
 
 model Shift {
@@ -655,6 +738,10 @@ model Shift {
   endTime   DateTime?
 
   createdAt DateTime @default(now())
+
+  // Shift
+  @@index([employeeId])
+  @@map("shift")
 }
 
 model Notification {
@@ -669,6 +756,10 @@ model Notification {
   isRead  Boolean          @default(false)
 
   createdAt DateTime @default(now())
+
+  // Notification
+  @@index([employeeId])
+  @@map("notification")
 }
 
 model AuditLog {
@@ -684,6 +775,10 @@ model AuditLog {
   newValue   Json?
 
   createdAt DateTime @default(now())
+
+  // AuditLog
+  @@index([employeeId])
+  @@map("auditlog")
 }
 
 model ActivityLog {
@@ -697,4 +792,7 @@ model ActivityLog {
   ipAddress   String?
 
   createdAt DateTime @default(now())
+
+  @@index([employeeId])
+  @@map("activitylog")
 }

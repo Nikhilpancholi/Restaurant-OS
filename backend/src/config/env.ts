@@ -16,6 +16,12 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string(),
 
   BCRYPT_SALT_ROUNDS: z.coerce.number().min(8).max(15),
+
+  DB_HOST: z.string(),
+  DB_PORT: z.coerce.number().default(3306),
+  DB_USER: z.string(),
+  DB_PASSWORD: z.string(),
+  DB_NAME: z.string(),
 });
 
 const parsed = envSchema.safeParse(process.env);

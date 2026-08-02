@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE `Role` (
+CREATE TABLE `role` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `description` VARCHAR(191) NULL,
@@ -7,12 +7,12 @@ CREATE TABLE `Role` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Role_name_key`(`name`),
+    UNIQUE INDEX `role_name_key`(`name`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Employee` (
+CREATE TABLE `employee` (
     `id` VARCHAR(191) NOT NULL,
     `roleId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -24,12 +24,13 @@ CREATE TABLE `Employee` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Employee_email_key`(`email`),
+    UNIQUE INDEX `employee_email_key`(`email`),
+    INDEX `employee_roleId_idx`(`roleId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `RefreshToken` (
+CREATE TABLE `refreshtoken` (
     `id` VARCHAR(191) NOT NULL,
     `employeeId` VARCHAR(191) NOT NULL,
     `tokenHash` VARCHAR(191) NOT NULL,
@@ -37,14 +38,14 @@ CREATE TABLE `RefreshToken` (
     `revokedAt` DATETIME(3) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    UNIQUE INDEX `RefreshToken_tokenHash_key`(`tokenHash`),
-    INDEX `RefreshToken_employeeId_idx`(`employeeId`),
-    INDEX `RefreshToken_expiresAt_idx`(`expiresAt`),
+    UNIQUE INDEX `refreshtoken_tokenHash_key`(`tokenHash`),
+    INDEX `refreshtoken_employeeId_idx`(`employeeId`),
+    INDEX `refreshtoken_expiresAt_idx`(`expiresAt`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Customer` (
+CREATE TABLE `customer` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `phone` VARCHAR(191) NULL,
@@ -56,13 +57,13 @@ CREATE TABLE `Customer` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Customer_phone_key`(`phone`),
-    UNIQUE INDEX `Customer_email_key`(`email`),
+    UNIQUE INDEX `customer_phone_key`(`phone`),
+    UNIQUE INDEX `customer_email_key`(`email`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `DiningTable` (
+CREATE TABLE `diningtable` (
     `id` VARCHAR(191) NOT NULL,
     `tableNumber` VARCHAR(191) NOT NULL,
     `floor` VARCHAR(191) NULL,
@@ -72,12 +73,12 @@ CREATE TABLE `DiningTable` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `DiningTable_tableNumber_key`(`tableNumber`),
+    UNIQUE INDEX `diningtable_tableNumber_key`(`tableNumber`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `MenuCategory` (
+CREATE TABLE `menucategory` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `description` VARCHAR(191) NULL,
@@ -87,12 +88,12 @@ CREATE TABLE `MenuCategory` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `MenuCategory_name_key`(`name`),
+    UNIQUE INDEX `menucategory_name_key`(`name`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `MenuItem` (
+CREATE TABLE `menuitem` (
     `id` VARCHAR(191) NOT NULL,
     `categoryId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -102,22 +103,24 @@ CREATE TABLE `MenuItem` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
+    INDEX `menuitem_categoryId_idx`(`categoryId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `MenuItemImage` (
+CREATE TABLE `menuitemimage` (
     `id` VARCHAR(191) NOT NULL,
     `menuItemId` VARCHAR(191) NOT NULL,
     `url` VARCHAR(191) NOT NULL,
     `displayOrder` INTEGER NOT NULL DEFAULT 0,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    INDEX `menuitemimage_menuItemId_idx`(`menuItemId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `MenuVariant` (
+CREATE TABLE `menuvariant` (
     `id` VARCHAR(191) NOT NULL,
     `menuItemId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -127,12 +130,12 @@ CREATE TABLE `MenuVariant` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `MenuVariant_menuItemId_name_key`(`menuItemId`, `name`),
+    UNIQUE INDEX `menuvariant_menuItemId_name_key`(`menuItemId`, `name`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `ModifierGroup` (
+CREATE TABLE `modifiergroup` (
     `id` VARCHAR(191) NOT NULL,
     `menuItemId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -143,11 +146,12 @@ CREATE TABLE `ModifierGroup` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
+    INDEX `modifiergroup_menuItemId_idx`(`menuItemId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Modifier` (
+CREATE TABLE `modifier` (
     `id` VARCHAR(191) NOT NULL,
     `modifierGroupId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -157,24 +161,25 @@ CREATE TABLE `Modifier` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Modifier_modifierGroupId_name_key`(`modifierGroupId`, `name`),
+    UNIQUE INDEX `modifier_modifierGroupId_name_key`(`modifierGroupId`, `name`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `OrderItemModifier` (
+CREATE TABLE `orderitemmodifier` (
     `id` VARCHAR(191) NOT NULL,
     `orderItemId` VARCHAR(191) NOT NULL,
     `modifierId` VARCHAR(191) NOT NULL,
     `priceAdjustment` DECIMAL(10, 2) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    UNIQUE INDEX `OrderItemModifier_orderItemId_modifierId_key`(`orderItemId`, `modifierId`),
+    UNIQUE INDEX `orderitemmodifier_orderItemId_modifierId_key`(`orderItemId`, `modifierId`),
+    INDEX `orderitemmodifier_modifierId_idx`(`modifierId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Order` (
+CREATE TABLE `order` (
     `id` VARCHAR(191) NOT NULL,
     `tableId` VARCHAR(191) NULL,
     `customerId` VARCHAR(191) NULL,
@@ -186,16 +191,16 @@ CREATE TABLE `Order` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    INDEX `Order_employeeId_idx`(`employeeId`),
-    INDEX `Order_customerId_idx`(`customerId`),
-    INDEX `Order_tableId_idx`(`tableId`),
-    INDEX `Order_status_idx`(`status`),
-    INDEX `Order_createdAt_idx`(`createdAt`),
+    INDEX `order_employeeId_idx`(`employeeId`),
+    INDEX `order_customerId_idx`(`customerId`),
+    INDEX `order_tableId_idx`(`tableId`),
+    INDEX `order_status_idx`(`status`),
+    INDEX `order_createdAt_idx`(`createdAt`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `OrderItem` (
+CREATE TABLE `orderitem` (
     `id` VARCHAR(191) NOT NULL,
     `orderId` VARCHAR(191) NOT NULL,
     `variantId` VARCHAR(191) NOT NULL,
@@ -205,25 +210,26 @@ CREATE TABLE `OrderItem` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `OrderItem_orderId_idx`(`orderId`),
+    INDEX `orderitem_orderId_idx`(`orderId`),
+    INDEX `orderitem_variantId_idx`(`variantId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `KitchenTicket` (
+CREATE TABLE `kitchenticket` (
     `id` VARCHAR(191) NOT NULL,
     `orderId` VARCHAR(191) NOT NULL,
     `status` ENUM('PENDING', 'PREPARING', 'READY', 'SERVED') NOT NULL DEFAULT 'PENDING',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `KitchenTicket_orderId_key`(`orderId`),
-    INDEX `KitchenTicket_status_idx`(`status`),
+    UNIQUE INDEX `kitchenticket_orderId_key`(`orderId`),
+    INDEX `kitchenticket_status_idx`(`status`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `KitchenTicketItem` (
+CREATE TABLE `kitchenticketitem` (
     `id` VARCHAR(191) NOT NULL,
     `kitchenTicketId` VARCHAR(191) NOT NULL,
     `orderItemId` VARCHAR(191) NOT NULL,
@@ -232,12 +238,13 @@ CREATE TABLE `KitchenTicketItem` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `KitchenTicketItem_orderItemId_key`(`orderItemId`),
+    UNIQUE INDEX `kitchenticketitem_orderItemId_key`(`orderItemId`),
+    INDEX `kitchenticketitem_kitchenTicketId_idx`(`kitchenTicketId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Invoice` (
+CREATE TABLE `invoice` (
     `id` VARCHAR(191) NOT NULL,
     `orderId` VARCHAR(191) NOT NULL,
     `discountId` VARCHAR(191) NULL,
@@ -250,13 +257,15 @@ CREATE TABLE `Invoice` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `Invoice_orderId_key`(`orderId`),
-    UNIQUE INDEX `Invoice_invoiceNumber_key`(`invoiceNumber`),
+    UNIQUE INDEX `invoice_orderId_key`(`orderId`),
+    UNIQUE INDEX `invoice_invoiceNumber_key`(`invoiceNumber`),
+    INDEX `invoice_discountId_idx`(`discountId`),
+    INDEX `invoice_taxId_idx`(`taxId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Payment` (
+CREATE TABLE `payment` (
     `id` VARCHAR(191) NOT NULL,
     `invoiceId` VARCHAR(191) NOT NULL,
     `amount` DECIMAL(10, 2) NOT NULL,
@@ -265,25 +274,26 @@ CREATE TABLE `Payment` (
     `paidAt` DATETIME(3) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    INDEX `Payment_status_idx`(`status`),
+    INDEX `payment_status_idx`(`status`),
+    INDEX `payment_invoiceId_idx`(`invoiceId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Unit` (
+CREATE TABLE `unit` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `abbreviation` VARCHAR(191) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `Unit_name_key`(`name`),
-    UNIQUE INDEX `Unit_abbreviation_key`(`abbreviation`),
+    UNIQUE INDEX `unit_name_key`(`name`),
+    UNIQUE INDEX `unit_abbreviation_key`(`abbreviation`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Ingredient` (
+CREATE TABLE `ingredient` (
     `id` VARCHAR(191) NOT NULL,
     `unitId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -293,12 +303,13 @@ CREATE TABLE `Ingredient` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Ingredient_name_key`(`name`),
+    UNIQUE INDEX `ingredient_name_key`(`name`),
+    INDEX `ingredient_unitId_idx`(`unitId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Recipe` (
+CREATE TABLE `recipe` (
     `id` VARCHAR(191) NOT NULL,
     `menuItemId` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
@@ -307,24 +318,25 @@ CREATE TABLE `Recipe` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Recipe_menuItemId_key`(`menuItemId`),
+    UNIQUE INDEX `recipe_menuItemId_key`(`menuItemId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `RecipeItem` (
+CREATE TABLE `recipeitem` (
     `id` VARCHAR(191) NOT NULL,
     `recipeId` VARCHAR(191) NOT NULL,
     `ingredientId` VARCHAR(191) NOT NULL,
     `quantityRequired` DECIMAL(10, 2) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    UNIQUE INDEX `RecipeItem_recipeId_ingredientId_key`(`recipeId`, `ingredientId`),
+    INDEX `recipeitem_ingredientId_idx`(`ingredientId`),
+    UNIQUE INDEX `recipeitem_recipeId_ingredientId_key`(`recipeId`, `ingredientId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Supplier` (
+CREATE TABLE `supplier` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `contactPerson` VARCHAR(191) NULL,
@@ -339,7 +351,7 @@ CREATE TABLE `Supplier` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `PurchaseOrder` (
+CREATE TABLE `purchaseorder` (
     `id` VARCHAR(191) NOT NULL,
     `supplierId` VARCHAR(191) NOT NULL,
     `orderDate` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -348,12 +360,13 @@ CREATE TABLE `PurchaseOrder` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `PurchaseOrder_status_idx`(`status`),
+    INDEX `purchaseorder_status_idx`(`status`),
+    INDEX `purchaseorder_supplierId_idx`(`supplierId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `PurchaseOrderItem` (
+CREATE TABLE `purchaseorderitem` (
     `id` VARCHAR(191) NOT NULL,
     `purchaseOrderId` VARCHAR(191) NOT NULL,
     `ingredientId` VARCHAR(191) NOT NULL,
@@ -361,23 +374,24 @@ CREATE TABLE `PurchaseOrderItem` (
     `unitPrice` DECIMAL(10, 2) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    UNIQUE INDEX `PurchaseOrderItem_purchaseOrderId_ingredientId_key`(`purchaseOrderId`, `ingredientId`),
+    INDEX `purchaseorderitem_ingredientId_idx`(`ingredientId`),
+    UNIQUE INDEX `purchaseorderitem_purchaseOrderId_ingredientId_key`(`purchaseOrderId`, `ingredientId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Stock` (
+CREATE TABLE `stock` (
     `id` VARCHAR(191) NOT NULL,
     `ingredientId` VARCHAR(191) NOT NULL,
     `quantityAvailable` DECIMAL(10, 2) NOT NULL DEFAULT 0,
     `lastUpdated` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `Stock_ingredientId_key`(`ingredientId`),
+    UNIQUE INDEX `stock_ingredientId_key`(`ingredientId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `StockTransaction` (
+CREATE TABLE `stocktransaction` (
     `id` VARCHAR(191) NOT NULL,
     `stockId` VARCHAR(191) NOT NULL,
     `type` ENUM('PURCHASE', 'USAGE', 'WASTAGE', 'ADJUSTMENT') NOT NULL,
@@ -386,12 +400,13 @@ CREATE TABLE `StockTransaction` (
     `referenceId` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    INDEX `StockTransaction_createdAt_idx`(`createdAt`),
+    INDEX `stocktransaction_createdAt_idx`(`createdAt`),
+    INDEX `stocktransaction_stockId_idx`(`stockId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Reservation` (
+CREATE TABLE `reservation` (
     `id` VARCHAR(191) NOT NULL,
     `tableId` VARCHAR(191) NOT NULL,
     `customerId` VARCHAR(191) NOT NULL,
@@ -402,12 +417,14 @@ CREATE TABLE `Reservation` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    INDEX `Reservation_reservationTime_idx`(`reservationTime`),
+    INDEX `reservation_reservationTime_idx`(`reservationTime`),
+    INDEX `reservation_tableId_idx`(`tableId`),
+    INDEX `reservation_customerId_idx`(`customerId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Discount` (
+CREATE TABLE `discount` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `type` ENUM('PERCENTAGE', 'FLAT') NOT NULL,
@@ -420,12 +437,12 @@ CREATE TABLE `Discount` (
     `updatedAt` DATETIME(3) NOT NULL,
     `deletedAt` DATETIME(3) NULL,
 
-    UNIQUE INDEX `Discount_code_key`(`code`),
+    UNIQUE INDEX `discount_code_key`(`code`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Tax` (
+CREATE TABLE `tax` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `rate` DECIMAL(5, 2) NOT NULL,
@@ -438,18 +455,19 @@ CREATE TABLE `Tax` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Shift` (
+CREATE TABLE `shift` (
     `id` VARCHAR(191) NOT NULL,
     `employeeId` VARCHAR(191) NOT NULL,
     `startTime` DATETIME(3) NOT NULL,
     `endTime` DATETIME(3) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    INDEX `shift_employeeId_idx`(`employeeId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Notification` (
+CREATE TABLE `notification` (
     `id` VARCHAR(191) NOT NULL,
     `employeeId` VARCHAR(191) NOT NULL,
     `title` VARCHAR(191) NOT NULL,
@@ -458,11 +476,12 @@ CREATE TABLE `Notification` (
     `isRead` BOOLEAN NOT NULL DEFAULT false,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    INDEX `notification_employeeId_idx`(`employeeId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `AuditLog` (
+CREATE TABLE `auditlog` (
     `id` VARCHAR(191) NOT NULL,
     `employeeId` VARCHAR(191) NOT NULL,
     `action` VARCHAR(191) NOT NULL,
@@ -472,11 +491,12 @@ CREATE TABLE `AuditLog` (
     `newValue` JSON NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    INDEX `auditlog_employeeId_idx`(`employeeId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `ActivityLog` (
+CREATE TABLE `activitylog` (
     `id` VARCHAR(191) NOT NULL,
     `employeeId` VARCHAR(191) NOT NULL,
     `action` VARCHAR(191) NOT NULL,
@@ -484,113 +504,114 @@ CREATE TABLE `ActivityLog` (
     `ipAddress` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    INDEX `activitylog_employeeId_idx`(`employeeId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AddForeignKey
-ALTER TABLE `Employee` ADD CONSTRAINT `Employee_roleId_fkey` FOREIGN KEY (`roleId`) REFERENCES `Role`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `employee` ADD CONSTRAINT `employee_roleId_fkey` FOREIGN KEY (`roleId`) REFERENCES `role`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `RefreshToken` ADD CONSTRAINT `RefreshToken_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `refreshtoken` ADD CONSTRAINT `refreshtoken_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `MenuItem` ADD CONSTRAINT `MenuItem_categoryId_fkey` FOREIGN KEY (`categoryId`) REFERENCES `MenuCategory`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `menuitem` ADD CONSTRAINT `menuitem_categoryId_fkey` FOREIGN KEY (`categoryId`) REFERENCES `menucategory`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `MenuItemImage` ADD CONSTRAINT `MenuItemImage_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `MenuItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `menuitemimage` ADD CONSTRAINT `menuitemimage_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `menuitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `MenuVariant` ADD CONSTRAINT `MenuVariant_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `MenuItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `menuvariant` ADD CONSTRAINT `menuvariant_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `menuitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ModifierGroup` ADD CONSTRAINT `ModifierGroup_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `MenuItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `modifiergroup` ADD CONSTRAINT `modifiergroup_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `menuitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Modifier` ADD CONSTRAINT `Modifier_modifierGroupId_fkey` FOREIGN KEY (`modifierGroupId`) REFERENCES `ModifierGroup`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `modifier` ADD CONSTRAINT `modifier_modifierGroupId_fkey` FOREIGN KEY (`modifierGroupId`) REFERENCES `modifiergroup`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `OrderItemModifier` ADD CONSTRAINT `OrderItemModifier_orderItemId_fkey` FOREIGN KEY (`orderItemId`) REFERENCES `OrderItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `orderitemmodifier` ADD CONSTRAINT `orderitemmodifier_orderItemId_fkey` FOREIGN KEY (`orderItemId`) REFERENCES `orderitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `OrderItemModifier` ADD CONSTRAINT `OrderItemModifier_modifierId_fkey` FOREIGN KEY (`modifierId`) REFERENCES `Modifier`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `orderitemmodifier` ADD CONSTRAINT `orderitemmodifier_modifierId_fkey` FOREIGN KEY (`modifierId`) REFERENCES `modifier`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Order` ADD CONSTRAINT `Order_tableId_fkey` FOREIGN KEY (`tableId`) REFERENCES `DiningTable`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `order` ADD CONSTRAINT `order_tableId_fkey` FOREIGN KEY (`tableId`) REFERENCES `diningtable`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Order` ADD CONSTRAINT `Order_customerId_fkey` FOREIGN KEY (`customerId`) REFERENCES `Customer`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `order` ADD CONSTRAINT `order_customerId_fkey` FOREIGN KEY (`customerId`) REFERENCES `customer`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Order` ADD CONSTRAINT `Order_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `order` ADD CONSTRAINT `order_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `OrderItem` ADD CONSTRAINT `OrderItem_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `Order`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `orderitem` ADD CONSTRAINT `orderitem_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `order`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `OrderItem` ADD CONSTRAINT `OrderItem_variantId_fkey` FOREIGN KEY (`variantId`) REFERENCES `MenuVariant`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `orderitem` ADD CONSTRAINT `orderitem_variantId_fkey` FOREIGN KEY (`variantId`) REFERENCES `menuvariant`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `KitchenTicket` ADD CONSTRAINT `KitchenTicket_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `Order`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `kitchenticket` ADD CONSTRAINT `kitchenticket_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `order`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `KitchenTicketItem` ADD CONSTRAINT `KitchenTicketItem_kitchenTicketId_fkey` FOREIGN KEY (`kitchenTicketId`) REFERENCES `KitchenTicket`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `kitchenticketitem` ADD CONSTRAINT `kitchenticketitem_kitchenTicketId_fkey` FOREIGN KEY (`kitchenTicketId`) REFERENCES `kitchenticket`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `KitchenTicketItem` ADD CONSTRAINT `KitchenTicketItem_orderItemId_fkey` FOREIGN KEY (`orderItemId`) REFERENCES `OrderItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `kitchenticketitem` ADD CONSTRAINT `kitchenticketitem_orderItemId_fkey` FOREIGN KEY (`orderItemId`) REFERENCES `orderitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Invoice` ADD CONSTRAINT `Invoice_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `Order`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `invoice` ADD CONSTRAINT `invoice_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `order`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Invoice` ADD CONSTRAINT `Invoice_discountId_fkey` FOREIGN KEY (`discountId`) REFERENCES `Discount`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `invoice` ADD CONSTRAINT `invoice_discountId_fkey` FOREIGN KEY (`discountId`) REFERENCES `discount`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Invoice` ADD CONSTRAINT `Invoice_taxId_fkey` FOREIGN KEY (`taxId`) REFERENCES `Tax`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `invoice` ADD CONSTRAINT `invoice_taxId_fkey` FOREIGN KEY (`taxId`) REFERENCES `tax`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Payment` ADD CONSTRAINT `Payment_invoiceId_fkey` FOREIGN KEY (`invoiceId`) REFERENCES `Invoice`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `payment` ADD CONSTRAINT `payment_invoiceId_fkey` FOREIGN KEY (`invoiceId`) REFERENCES `invoice`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Ingredient` ADD CONSTRAINT `Ingredient_unitId_fkey` FOREIGN KEY (`unitId`) REFERENCES `Unit`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `ingredient` ADD CONSTRAINT `ingredient_unitId_fkey` FOREIGN KEY (`unitId`) REFERENCES `unit`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Recipe` ADD CONSTRAINT `Recipe_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `MenuItem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `recipe` ADD CONSTRAINT `recipe_menuItemId_fkey` FOREIGN KEY (`menuItemId`) REFERENCES `menuitem`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `RecipeItem` ADD CONSTRAINT `RecipeItem_recipeId_fkey` FOREIGN KEY (`recipeId`) REFERENCES `Recipe`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `recipeitem` ADD CONSTRAINT `recipeitem_recipeId_fkey` FOREIGN KEY (`recipeId`) REFERENCES `recipe`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `RecipeItem` ADD CONSTRAINT `RecipeItem_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `Ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `recipeitem` ADD CONSTRAINT `recipeitem_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `PurchaseOrder` ADD CONSTRAINT `PurchaseOrder_supplierId_fkey` FOREIGN KEY (`supplierId`) REFERENCES `Supplier`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `purchaseorder` ADD CONSTRAINT `purchaseorder_supplierId_fkey` FOREIGN KEY (`supplierId`) REFERENCES `supplier`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `PurchaseOrderItem` ADD CONSTRAINT `PurchaseOrderItem_purchaseOrderId_fkey` FOREIGN KEY (`purchaseOrderId`) REFERENCES `PurchaseOrder`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `purchaseorderitem` ADD CONSTRAINT `purchaseorderitem_purchaseOrderId_fkey` FOREIGN KEY (`purchaseOrderId`) REFERENCES `purchaseorder`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `PurchaseOrderItem` ADD CONSTRAINT `PurchaseOrderItem_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `Ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `purchaseorderitem` ADD CONSTRAINT `purchaseorderitem_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Stock` ADD CONSTRAINT `Stock_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `Ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `stock` ADD CONSTRAINT `stock_ingredientId_fkey` FOREIGN KEY (`ingredientId`) REFERENCES `ingredient`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `StockTransaction` ADD CONSTRAINT `StockTransaction_stockId_fkey` FOREIGN KEY (`stockId`) REFERENCES `Stock`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `stocktransaction` ADD CONSTRAINT `stocktransaction_stockId_fkey` FOREIGN KEY (`stockId`) REFERENCES `stock`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Reservation` ADD CONSTRAINT `Reservation_tableId_fkey` FOREIGN KEY (`tableId`) REFERENCES `DiningTable`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `reservation` ADD CONSTRAINT `reservation_tableId_fkey` FOREIGN KEY (`tableId`) REFERENCES `diningtable`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Reservation` ADD CONSTRAINT `Reservation_customerId_fkey` FOREIGN KEY (`customerId`) REFERENCES `Customer`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `reservation` ADD CONSTRAINT `reservation_customerId_fkey` FOREIGN KEY (`customerId`) REFERENCES `customer`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Shift` ADD CONSTRAINT `Shift_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `shift` ADD CONSTRAINT `shift_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Notification` ADD CONSTRAINT `Notification_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `notification` ADD CONSTRAINT `notification_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `AuditLog` ADD CONSTRAINT `AuditLog_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `auditlog` ADD CONSTRAINT `auditlog_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ActivityLog` ADD CONSTRAINT `ActivityLog_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `Employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `activitylog` ADD CONSTRAINT `activitylog_employeeId_fkey` FOREIGN KEY (`employeeId`) REFERENCES `employee`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
