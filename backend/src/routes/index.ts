@@ -6,6 +6,7 @@ import { AppError } from "../shared/errors/AppError";
 import { ApiResponse } from "../shared/utils/ApiResponse";
 
 import authRoutes from "../modules/auth/auth.routes";
+import customerRoutes from "../modules/customer/customer.routes";
 import employeeRoutes from "../modules/employee/employee.routes";
 
 const router = Router();
@@ -25,6 +26,7 @@ router.get(
 );
 
 router.use("/auth", authRoutes);
+router.use("/customers", customerRoutes);
 router.use("/employees", employeeRoutes);
 
 router.get(
