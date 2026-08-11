@@ -1,30 +1,30 @@
 import { Router } from "express";
+
 import { prisma } from "../config/prisma";
 import { asyncHandler } from "../shared/utils/asyncHandler";
 import { AppError } from "../shared/errors/AppError";
 import { ApiResponse } from "../shared/utils/ApiResponse";
-import { validate } from "../middlewares/validate.middleware";
-import { testSchema } from "../shared/validation/test.validation";
+
+import authRoutes from "../modules/auth/auth.routes";
 
 const router = Router();
 
-// Existing health endpoint
-router.get("/health",asyncHandler(async (_req, res) => {
+router.get(
+  "/health",
+  asyncHandler(async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
 
     res.status(200).json(
-      new ApiResponse(
-        "Restaurant OS API is running 🚀",
-        {
-          database: "Connected",
-          timestamp: new Date().toISOString(),
-        }
-      )
+      new ApiResponse("Restaurant OS API is running 🚀", {
+        database: "Connected",
+        timestamp: new Date().toISOString(),
+      })
     );
   })
 );
 
-// TEMPORARY test
+router.use("/auth", authRoutes);
+
 router.get(
   "/test-error",
   asyncHandler(async () => {
@@ -33,17 +33,3 @@ router.get(
 );
 
 export default router;
-
-/* 
-Async Route
-    ↓
-throw AppError
-    ↓
-asyncHandler
-    ↓
-next(error)
-    ↓
-errorHandler
-    ↓
-400 JSON Response
-*/
