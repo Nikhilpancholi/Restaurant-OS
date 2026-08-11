@@ -7,6 +7,7 @@ import { ApiResponse } from "../shared/utils/ApiResponse";
 
 import authRoutes from "../modules/auth/auth.routes";
 import customerRoutes from "../modules/customer/customer.routes";
+import diningTableRoutes from "../modules/dining-table/dining-table.routes";
 import employeeRoutes from "../modules/employee/employee.routes";
 
 const router = Router();
@@ -27,6 +28,7 @@ router.get(
 
 router.use("/auth", authRoutes);
 router.use("/customers", customerRoutes);
+router.use("/dining-tables", diningTableRoutes);
 router.use("/employees", employeeRoutes);
 
 router.get(
