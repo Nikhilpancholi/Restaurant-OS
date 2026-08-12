@@ -1,0 +1,77 @@
+export const MENU_MESSAGES = {
+  categoriesListSuccess: "Menu categories fetched successfully",
+  categoryGetSuccess: "Menu category fetched successfully",
+  categoryCreateSuccess: "Menu category created successfully",
+  categoryUpdateSuccess: "Menu category updated successfully",
+  categoryDeleteSuccess: "Menu category deleted successfully",
+  categoryRestoreSuccess: "Menu category restored successfully",
+  itemsListSuccess: "Menu items fetched successfully",
+  itemGetSuccess: "Menu item fetched successfully",
+  itemCreateSuccess: "Menu item created successfully",
+  itemUpdateSuccess: "Menu item updated successfully",
+  itemAvailabilitySuccess: "Menu item availability updated successfully",
+  itemDeleteSuccess: "Menu item deleted successfully",
+  itemRestoreSuccess: "Menu item restored successfully",
+} as const;
+
+export const MENU_ROLES = {
+  ADMIN: "ADMIN",
+  MANAGER: "MANAGER",
+  WAITER: "WAITER",
+  CASHIER: "CASHIER",
+  CHEF: "CHEF",
+} as const;
+
+export const MENU_CATEGORY_ACCESS = {
+  READ: [
+    MENU_ROLES.ADMIN,
+    MENU_ROLES.MANAGER,
+    MENU_ROLES.WAITER,
+    MENU_ROLES.CASHIER,
+    MENU_ROLES.CHEF,
+  ],
+  CREATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  UPDATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  DELETE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  RESTORE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+} as const;
+
+export const MENU_ITEM_ACCESS = {
+  READ: [
+    MENU_ROLES.ADMIN,
+    MENU_ROLES.MANAGER,
+    MENU_ROLES.WAITER,
+    MENU_ROLES.CASHIER,
+    MENU_ROLES.CHEF,
+  ],
+  CREATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  UPDATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  AVAILABILITY: [
+    MENU_ROLES.ADMIN,
+    MENU_ROLES.MANAGER,
+    MENU_ROLES.WAITER,
+    MENU_ROLES.CHEF,
+  ],
+  DELETE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  RESTORE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+} as const;
+
+export const MENU_PAGINATION = {
+  DEFAULT_PAGE: 1,
+  DEFAULT_LIMIT: 20,
+  MAX_LIMIT: 100,
+} as const;
+
+export const MENU_LIMITS = {
+  CATEGORY_NAME_MAX_LENGTH: 100,
+  ITEM_NAME_MAX_LENGTH: 120,
+  DESCRIPTION_MAX_LENGTH: 255,
+  SEARCH_MAX_LENGTH: 100,
+} as const;
+
+export const MENU_ITEM_STATUSES = [
+  "AVAILABLE",
+  "OCCUPIED",
+  "RESERVED",
+  "CLEANING",
+] as const;
