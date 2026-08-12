@@ -12,6 +12,12 @@ export const MENU_MESSAGES = {
   itemAvailabilitySuccess: "Menu item availability updated successfully",
   itemDeleteSuccess: "Menu item deleted successfully",
   itemRestoreSuccess: "Menu item restored successfully",
+  variantsListSuccess: "Menu variants fetched successfully",
+  variantGetSuccess: "Menu variant fetched successfully",
+  variantCreateSuccess: "Menu variant created successfully",
+  variantUpdateSuccess: "Menu variant updated successfully",
+  variantDeleteSuccess: "Menu variant deleted successfully",
+  variantRestoreSuccess: "Menu variant restored successfully",
 } as const;
 
 export const MENU_ROLES = {
@@ -56,6 +62,20 @@ export const MENU_ITEM_ACCESS = {
   RESTORE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
 } as const;
 
+export const MENU_VARIANT_ACCESS = {
+  READ: [
+    MENU_ROLES.ADMIN,
+    MENU_ROLES.MANAGER,
+    MENU_ROLES.WAITER,
+    MENU_ROLES.CASHIER,
+    MENU_ROLES.CHEF,
+  ],
+  CREATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  UPDATE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  DELETE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+  RESTORE: [MENU_ROLES.ADMIN, MENU_ROLES.MANAGER],
+} as const;
+
 export const MENU_PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 20,
@@ -65,6 +85,7 @@ export const MENU_PAGINATION = {
 export const MENU_LIMITS = {
   CATEGORY_NAME_MAX_LENGTH: 100,
   ITEM_NAME_MAX_LENGTH: 120,
+  VARIANT_NAME_MAX_LENGTH: 120,
   DESCRIPTION_MAX_LENGTH: 255,
   SEARCH_MAX_LENGTH: 100,
 } as const;

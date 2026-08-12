@@ -6,30 +6,41 @@ import { validate } from "../../middlewares/validate.middleware";
 import {
   createMenuCategory,
   createMenuItem,
+  createMenuVariant,
   deleteMenuCategory,
   deleteMenuItem,
+  deleteMenuVariant,
   getMenuCategoryById,
   getMenuItemById,
+  getMenuVariantById,
   listMenuCategories,
   listMenuItems,
+  listMenuVariants,
   restoreMenuCategory,
   restoreMenuItem,
+  restoreMenuVariant,
   updateMenuCategory,
   updateMenuItem,
   updateMenuItemAvailability,
+  updateMenuVariant,
 } from "./menu.controller";
 import {
   createMenuCategorySchema,
   createMenuItemSchema,
+  createMenuVariantSchema,
   listMenuCategoriesSchema,
   listMenuItemsSchema,
+  listMenuVariantsSchema,
   menuCategoryIdParamSchema,
   menuItemIdParamSchema,
+  menuVariantIdParamSchema,
   restoreMenuCategorySchema,
   restoreMenuItemSchema,
+  restoreMenuVariantSchema,
   updateMenuCategorySchema,
   updateMenuItemAvailabilitySchema,
   updateMenuItemSchema,
+  updateMenuVariantSchema,
 } from "./menu.validation";
 
 const router = Router();
@@ -58,5 +69,20 @@ router.patch(
 );
 router.delete("/items/:id", validate(menuItemIdParamSchema), deleteMenuItem);
 router.patch("/items/:id/restore", validate(restoreMenuItemSchema), restoreMenuItem);
+
+router.get(
+  "/items/:menuItemId/variants",
+  validate(listMenuVariantsSchema),
+  listMenuVariants
+);
+router.post(
+  "/items/:menuItemId/variants",
+  validate(createMenuVariantSchema),
+  createMenuVariant
+);
+router.get("/variants/:id", validate(menuVariantIdParamSchema), getMenuVariantById);
+router.patch("/variants/:id", validate(updateMenuVariantSchema), updateMenuVariant);
+router.delete("/variants/:id", validate(menuVariantIdParamSchema), deleteMenuVariant);
+router.patch("/variants/:id/restore", validate(restoreMenuVariantSchema), restoreMenuVariant);
 
 export default router;

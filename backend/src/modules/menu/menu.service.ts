@@ -6,26 +6,32 @@ import {
   MENU_CATEGORY_ACCESS,
   MENU_ITEM_ACCESS,
   MENU_PAGINATION,
+  MENU_VARIANT_ACCESS,
 } from "./menu.constants";
 import {
   menuRepository,
   type MenuCategoryRecord,
   type MenuItemRecord,
+  type MenuVariantRecord,
 } from "./menu.repository";
 import type {
   CreateMenuCategoryInput,
   CreateMenuItemInput,
+  CreateMenuVariantInput,
   ListMenuCategoriesInput,
   ListMenuItemsInput,
+  ListMenuVariantsInput,
   MenuActor,
   MenuCategoryListResponse,
   MenuItemListResponse,
-  MenuItemStatus,
+  MenuVariantListResponse,
   SafeMenuCategoryResponse,
   SafeMenuItemResponse,
+  SafeMenuVariantResponse,
   UpdateMenuCategoryInput,
   UpdateMenuItemAvailabilityInput,
   UpdateMenuItemInput,
+  UpdateMenuVariantInput,
 } from "./menu.types";
 
 const toSafeMenuCategory = (
@@ -52,6 +58,22 @@ const toSafeMenuItem = (item: MenuItemRecord): SafeMenuItemResponse => ({
   isAvailable: item.isAvailable,
   createdAt: item.createdAt,
   updatedAt: item.updatedAt,
+});
+
+const toSafeMenuVariant = (variant: MenuVariantRecord): SafeMenuVariantResponse => ({
+  id: variant.id,
+  menuItemId: variant.menuItemId,
+  menuItem: {
+    id: variant.menuItem.id,
+    name: variant.menuItem.name,
+    isAvailable: variant.menuItem.isAvailable,
+    deletedAt: variant.menuItem.deletedAt,
+  },
+  name: variant.name,
+  price: variant.price.toFixed(2),
+  isDefault: variant.isDefault,
+  createdAt: variant.createdAt,
+  updatedAt: variant.updatedAt,
 });
 
 const normalizeName = (name: string) => name.trim();
@@ -113,6 +135,26 @@ const ensureItemRestoreAccess = (actor: MenuActor) => {
   ensureAccess(actor, MENU_ITEM_ACCESS.RESTORE);
 };
 
+const ensureVariantReadAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_VARIANT_ACCESS.READ);
+};
+
+const ensureVariantCreateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_VARIANT_ACCESS.CREATE);
+};
+
+const ensureVariantUpdateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_VARIANT_ACCESS.UPDATE);
+};
+
+const ensureVariantDeleteAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_VARIANT_ACCESS.DELETE);
+};
+
+const ensureVariantRestoreAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_VARIANT_ACCESS.RESTORE);
+};
+
 const translatePrismaConflict = (error: unknown, fallbackMessage: string): never => {
   if (
     typeof error === "object" &&
@@ -124,6 +166,30 @@ const translatePrismaConflict = (error: unknown, fallbackMessage: string): never
 
     if (Array.isArray(target) && target.includes("name")) {
       throw new AppError("Menu category with this name already exists", 409);
+    }
+
+    throw new AppError(fallbackMessage, 409);
+  }
+
+  throw error;
+};
+
+const translatePrismaVariantConflict = (error: unknown, fallbackMessage: string): never => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  ) {
+    const target = (error as { meta?: { target?: unknown } }).meta?.target;
+
+    if (
+      (Array.isArray(target) &&
+        target.includes("menuItemId") &&
+        target.includes("name")) ||
+      (typeof target === "string" && target.includes("menuItemId_name"))
+    ) {
+      throw new AppError("Menu variant with this name already exists", 409);
     }
 
     throw new AppError(fallbackMessage, 409);
@@ -219,6 +285,26 @@ const ensureActiveMenuItem = (item: MenuItemRecord | null) => {
   return item;
 };
 
+const ensureActiveMenuItemForVariant = (item: MenuItemRecord | null) => {
+  if (!item || item.deletedAt !== null || item.category.deletedAt !== null) {
+    throw new AppError("Menu item not found", 404);
+  }
+
+  return item;
+};
+
+const ensureRestorableMenuItemForVariant = (item: MenuItemRecord | null) => {
+  if (!item) {
+    throw new AppError("Menu item not found", 404);
+  }
+
+  if (item.deletedAt !== null || item.category.deletedAt !== null) {
+    throw new AppError("Cannot restore menu variant because its menu item is deleted", 409);
+  }
+
+  return item;
+};
+
 const ensureDeletedMenuItem = (item: MenuItemRecord | null) => {
   if (!item) {
     throw new AppError("Menu item not found", 404);
@@ -241,6 +327,11 @@ const ensureUniqueCategoryName = async (name: string, excludedCategoryId?: strin
 
 const clampLimit = (limit: number) =>
   Math.min(limit, MENU_PAGINATION.MAX_LIMIT);
+
+const buildMenuVariantWhere = (menuItemId: string) => ({
+  deletedAt: null,
+  menuItemId,
+});
 
 export const menuService = {
   async listMenuCategories(
@@ -573,6 +664,239 @@ export const menuService = {
       return toSafeMenuItem(restoredItem);
     } catch (error) {
       return translatePrismaConflict(error, "Failed to restore menu item");
+    }
+  },
+
+  async listMenuVariants(
+    actor: MenuActor,
+    menuItemId: string,
+    filters: ListMenuVariantsInput
+  ): Promise<MenuVariantListResponse> {
+    ensureVariantReadAccess(actor);
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, menuItemId);
+    ensureActiveMenuItemForVariant(menuItem);
+
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where = buildMenuVariantWhere(menuItemId);
+
+    const [total, variants] = await prisma.$transaction([
+      menuRepository.countMenuVariants(prisma, where),
+      menuRepository.findMenuVariants(prisma, {
+        where,
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      data: variants.map(toSafeMenuVariant),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
+  async getMenuVariantById(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuVariantResponse> {
+    ensureVariantReadAccess(actor);
+
+    const variant = await menuRepository.findMenuVariantById(prisma, id);
+
+    if (!variant || variant.deletedAt !== null) {
+      throw new AppError("Menu variant not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, variant.menuItemId);
+    ensureActiveMenuItemForVariant(menuItem);
+
+    return toSafeMenuVariant(variant);
+  },
+
+  async createMenuVariant(
+    actor: MenuActor,
+    menuItemId: string,
+    input: CreateMenuVariantInput
+  ): Promise<SafeMenuVariantResponse> {
+    ensureVariantCreateAccess(actor);
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, menuItemId);
+    ensureActiveMenuItemForVariant(menuItem);
+
+    const name = normalizeName(input.name);
+    const existingVariant = await menuRepository.findMenuVariantByMenuItemIdAndName(
+      prisma,
+      menuItemId,
+      name
+    );
+
+    if (existingVariant) {
+      throw new AppError("Menu variant with this name already exists", 409);
+    }
+
+    const executeCreate = async (client: Prisma.TransactionClient | typeof prisma) => {
+      if (input.isDefault) {
+        await menuRepository.unsetDefaultMenuVariants(client, menuItemId);
+      }
+
+      return menuRepository.createMenuVariant(client, {
+        menuItemId,
+        name,
+        price: input.price,
+        isDefault: input.isDefault,
+      });
+    };
+
+    try {
+      const variant = await prisma.$transaction(async (transaction) =>
+        executeCreate(transaction)
+      );
+
+      return toSafeMenuVariant(variant);
+    } catch (error) {
+      return translatePrismaVariantConflict(error, "Failed to create menu variant");
+    }
+  },
+
+  async updateMenuVariant(
+    actor: MenuActor,
+    id: string,
+    input: UpdateMenuVariantInput
+  ): Promise<SafeMenuVariantResponse> {
+    ensureVariantUpdateAccess(actor);
+
+    const variant = await menuRepository.findMenuVariantById(prisma, id);
+
+    if (!variant || variant.deletedAt !== null) {
+      throw new AppError("Menu variant not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, variant.menuItemId);
+    ensureActiveMenuItemForVariant(menuItem);
+
+    const updateData: {
+      name?: string;
+      price?: number;
+      isDefault?: boolean;
+    } = {};
+
+    if (input.name !== undefined) {
+      const normalizedName = normalizeName(input.name);
+      const existingVariant = await menuRepository.findMenuVariantByMenuItemIdAndName(
+        prisma,
+        variant.menuItemId,
+        normalizedName
+      );
+
+      if (existingVariant && existingVariant.id !== variant.id) {
+        throw new AppError("Menu variant with this name already exists", 409);
+      }
+
+      updateData.name = normalizedName;
+    }
+
+    if (input.price !== undefined) {
+      updateData.price = input.price;
+    }
+
+    if (input.isDefault !== undefined) {
+      updateData.isDefault = input.isDefault;
+    }
+
+    const executeUpdate = async (client: Prisma.TransactionClient | typeof prisma) => {
+      if (input.isDefault) {
+        await menuRepository.unsetDefaultMenuVariants(
+          client,
+          variant.menuItemId,
+          variant.id
+        );
+      }
+
+      return menuRepository.updateMenuVariant(client, variant.id, updateData);
+    };
+
+    try {
+      const updatedVariant = await prisma.$transaction(async (transaction) =>
+        executeUpdate(transaction)
+      );
+
+      return toSafeMenuVariant(updatedVariant);
+    } catch (error) {
+      return translatePrismaVariantConflict(error, "Failed to update menu variant");
+    }
+  },
+
+  async deleteMenuVariant(actor: MenuActor, id: string) {
+    ensureVariantDeleteAccess(actor);
+
+    const variant = await menuRepository.findMenuVariantById(prisma, id);
+
+    if (!variant || variant.deletedAt !== null) {
+      throw new AppError("Menu variant not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, variant.menuItemId);
+    ensureActiveMenuItemForVariant(menuItem);
+
+    await menuRepository.softDeleteMenuVariant(prisma, variant.id);
+
+    return {
+      deleted: true,
+    };
+  },
+
+  async restoreMenuVariant(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuVariantResponse> {
+    ensureVariantRestoreAccess(actor);
+
+    const variant = await menuRepository.findMenuVariantById(prisma, id);
+
+    if (!variant) {
+      throw new AppError("Menu variant not found", 404);
+    }
+
+    if (variant.deletedAt === null) {
+      throw new AppError("Menu variant is already active", 409);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, variant.menuItemId);
+    ensureRestorableMenuItemForVariant(menuItem);
+
+    const existingVariant = await menuRepository.findMenuVariantByMenuItemIdAndName(
+      prisma,
+      variant.menuItemId,
+      variant.name
+    );
+
+    if (existingVariant && existingVariant.id !== variant.id) {
+      throw new AppError("Menu variant with this name already exists", 409);
+    }
+
+    const executeRestore = async (client: Prisma.TransactionClient | typeof prisma) => {
+      if (variant.isDefault) {
+        await menuRepository.unsetDefaultMenuVariants(client, variant.menuItemId, variant.id);
+      }
+
+      return menuRepository.restoreMenuVariant(client, variant.id);
+    };
+
+    try {
+      const restoredVariant = await prisma.$transaction(async (transaction) =>
+        executeRestore(transaction)
+      );
+
+      return toSafeMenuVariant(restoredVariant);
+    } catch (error) {
+      return translatePrismaVariantConflict(error, "Failed to restore menu variant");
     }
   },
 };

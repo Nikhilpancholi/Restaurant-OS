@@ -30,6 +30,24 @@ export type SafeMenuItemResponse = {
   updatedAt: Date;
 };
 
+export type SafeMenuVariantMenuItemResponse = {
+  id: string;
+  name: string;
+  isAvailable: boolean;
+  deletedAt: Date | null;
+};
+
+export type SafeMenuVariantResponse = {
+  id: string;
+  menuItemId: string;
+  menuItem: SafeMenuVariantMenuItemResponse;
+  name: string;
+  price: string;
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type MenuCategoryListMeta = {
   page: number;
   limit: number;
@@ -47,6 +65,11 @@ export type MenuItemListResponse = {
   pagination: MenuCategoryListMeta;
 };
 
+export type MenuVariantListResponse = {
+  data: SafeMenuVariantResponse[];
+  pagination: MenuCategoryListMeta;
+};
+
 export type ListMenuCategoriesInput = {
   page: number;
   limit: number;
@@ -60,6 +83,11 @@ export type ListMenuItemsInput = {
   search?: string;
   categoryId?: string;
   isAvailable?: boolean;
+};
+
+export type ListMenuVariantsInput = {
+  page: number;
+  limit: number;
 };
 
 export type CreateMenuCategoryInput = {
@@ -83,10 +111,22 @@ export type CreateMenuItemInput = {
   isAvailable?: boolean;
 };
 
+export type CreateMenuVariantInput = {
+  name: string;
+  price: number;
+  isDefault?: boolean;
+};
+
 export type UpdateMenuItemInput = {
   categoryId?: string;
   name?: string;
   description?: string;
+};
+
+export type UpdateMenuVariantInput = {
+  name?: string;
+  price?: number;
+  isDefault?: boolean;
 };
 
 export type UpdateMenuItemAvailabilityInput = {

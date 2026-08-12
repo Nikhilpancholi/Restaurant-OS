@@ -9,11 +9,14 @@ import { menuService } from "./menu.service";
 import type {
   CreateMenuCategoryInput,
   CreateMenuItemInput,
+  CreateMenuVariantInput,
   ListMenuCategoriesInput,
   ListMenuItemsInput,
+  ListMenuVariantsInput,
   UpdateMenuCategoryInput,
   UpdateMenuItemAvailabilityInput,
   UpdateMenuItemInput,
+  UpdateMenuVariantInput,
 } from "./menu.types";
 
 const getAuthenticatedEmployee = (req: Request) => {
@@ -85,6 +88,16 @@ const parseListMenuItemsQuery = (query: Request["query"]): ListMenuItemsInput =>
   };
 };
 
+const parseListMenuVariantsQuery = (query: Request["query"]): ListMenuVariantsInput => {
+  const pageValue = firstQueryValue(query.page);
+  const limitValue = firstQueryValue(query.limit);
+
+  return {
+    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
+    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
+  };
+};
+
 const parseIdParam = (value: unknown, message: string) => {
   const id = firstQueryValue(value);
 
@@ -93,6 +106,16 @@ const parseIdParam = (value: unknown, message: string) => {
   }
 
   return id;
+};
+
+const parseMenuItemIdParam = (value: unknown, message: string) => {
+  const menuItemId = firstQueryValue(value);
+
+  if (!menuItemId) {
+    throw new AppError(message, 400);
+  }
+
+  return menuItemId;
 };
 
 export const listMenuCategories = asyncHandler(async (req: Request, res: Response) => {
@@ -254,6 +277,84 @@ export const restoreMenuItem = asyncHandler(async (req: Request, res: Response) 
   res.status(200).json(
     new ApiResponse(MENU_MESSAGES.itemRestoreSuccess, {
       item,
+    })
+  );
+});
+
+export const listMenuVariants = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
+  const result = await menuService.listMenuVariants(
+    actor,
+    menuItemId,
+    parseListMenuVariantsQuery(req.query)
+  );
+
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantsListSuccess, result));
+});
+
+export const getMenuVariantById = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
+
+  const variant = await menuService.getMenuVariantById(actor, variantId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.variantGetSuccess, {
+      variant,
+    })
+  );
+});
+
+export const createMenuVariant = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
+  const payload = req.body as CreateMenuVariantInput;
+  const variant = await menuService.createMenuVariant(actor, menuItemId, payload);
+
+  res.status(201).json(
+    new ApiResponse(MENU_MESSAGES.variantCreateSuccess, {
+      variant,
+    })
+  );
+});
+
+export const updateMenuVariant = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const payload = req.body as UpdateMenuVariantInput;
+  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
+
+  const variant = await menuService.updateMenuVariant(actor, variantId, payload);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.variantUpdateSuccess, {
+      variant,
+    })
+  );
+});
+
+export const deleteMenuVariant = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
+
+  await menuService.deleteMenuVariant(actor, variantId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.variantDeleteSuccess, {
+      deleted: true,
+    })
+  );
+});
+
+export const restoreMenuVariant = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
+
+  const variant = await menuService.restoreMenuVariant(actor, variantId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.variantRestoreSuccess, {
+      variant,
     })
   );
 });

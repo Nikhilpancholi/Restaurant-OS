@@ -42,6 +42,16 @@ const itemNameSchema = trimmedText(
   "Menu item name is required"
 );
 
+const variantNameSchema = trimmedText(
+  MENU_LIMITS.VARIANT_NAME_MAX_LENGTH,
+  "Menu variant name is required"
+);
+
+const priceSchema = z.coerce
+  .number()
+  .finite("Price must be a valid number")
+  .min(0, "Price must be greater than or equal to 0");
+
 const statusSchema = z.enum(MENU_ITEM_STATUSES);
 
 export const menuCategoryIdParamSchema = z.object({
@@ -58,6 +68,26 @@ export const menuItemIdParamSchema = z.object({
   params: z
     .object({
       id: z.string().trim().min(1, "Menu item ID is required"),
+    })
+    .strict(),
+  body: optionalStrictObject,
+  query: optionalStrictObject,
+}).strict();
+
+export const menuItemVariantsParamSchema = z.object({
+  params: z
+    .object({
+      menuItemId: z.string().trim().min(1, "Menu item ID is required"),
+    })
+    .strict(),
+  body: optionalStrictObject,
+  query: optionalStrictObject,
+}).strict();
+
+export const menuVariantIdParamSchema = z.object({
+  params: z
+    .object({
+      id: z.string().trim().min(1, "Menu variant ID is required"),
     })
     .strict(),
   body: optionalStrictObject,
@@ -197,3 +227,67 @@ export const updateMenuItemAvailabilitySchema = z.object({
 }).strict();
 
 export const restoreMenuItemSchema = menuItemIdParamSchema;
+
+export const listMenuVariantsSchema = z.object({
+  body: optionalStrictObject,
+  params: z
+    .object({
+      menuItemId: z.string().trim().min(1, "Menu item ID is required"),
+    })
+    .strict(),
+  query: z
+    .object({
+      page: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(100000)
+        .optional()
+        .default(MENU_PAGINATION.DEFAULT_PAGE),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(MENU_PAGINATION.MAX_LIMIT)
+        .optional()
+        .default(MENU_PAGINATION.DEFAULT_LIMIT),
+    })
+    .strict(),
+}).strict();
+
+export const createMenuVariantSchema = z.object({
+  body: z
+    .object({
+      name: variantNameSchema,
+      price: priceSchema,
+      isDefault: z.boolean().optional().default(false),
+    })
+    .strict(),
+  params: z
+    .object({
+      menuItemId: z.string().trim().min(1, "Menu item ID is required"),
+    })
+    .strict(),
+  query: optionalStrictObject,
+}).strict();
+
+export const updateMenuVariantSchema = z.object({
+  params: z
+    .object({
+      id: z.string().trim().min(1, "Menu variant ID is required"),
+    })
+    .strict(),
+  body: z
+    .object({
+      name: variantNameSchema.optional(),
+      price: priceSchema.optional(),
+      isDefault: z.boolean().optional(),
+    })
+    .strict()
+    .refine((data) => Object.values(data).some((value) => value !== undefined), {
+      message: "At least one field is required",
+    }),
+  query: optionalStrictObject,
+}).strict();
+
+export const restoreMenuVariantSchema = menuVariantIdParamSchema;

@@ -32,12 +32,35 @@ const menuItemSelect = {
   },
 } satisfies Prisma.MenuItemSelect;
 
+const menuVariantSelect = {
+  id: true,
+  menuItemId: true,
+  name: true,
+  price: true,
+  isDefault: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true,
+  menuItem: {
+    select: {
+      id: true,
+      name: true,
+      isAvailable: true,
+      deletedAt: true,
+    },
+  },
+} satisfies Prisma.MenuVariantSelect;
+
 export type MenuCategoryRecord = Prisma.MenuCategoryGetPayload<{
   select: typeof menuCategorySelect;
 }>;
 
 export type MenuItemRecord = Prisma.MenuItemGetPayload<{
   select: typeof menuItemSelect;
+}>;
+
+export type MenuVariantRecord = Prisma.MenuVariantGetPayload<{
+  select: typeof menuVariantSelect;
 }>;
 
 type PrismaClientLike = Prisma.TransactionClient | typeof prisma;
@@ -239,6 +262,128 @@ export const menuRepository = {
         deletedAt: null,
       },
       select: menuItemSelect,
+    });
+  },
+
+  findMenuVariants(
+    client: PrismaClientLike,
+    args: {
+      where?: Prisma.MenuVariantWhereInput;
+      skip: number;
+      take: number;
+    }
+  ) {
+    return client.menuVariant.findMany({
+      where: args.where,
+      skip: args.skip,
+      take: args.take,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: menuVariantSelect,
+    });
+  },
+
+  countMenuVariants(client: PrismaClientLike, where?: Prisma.MenuVariantWhereInput) {
+    return client.menuVariant.count({
+      where,
+    });
+  },
+
+  findMenuVariantById(client: PrismaClientLike, id: string) {
+    return client.menuVariant.findUnique({
+      where: { id },
+      select: menuVariantSelect,
+    });
+  },
+
+  findMenuVariantByMenuItemIdAndName(
+    client: PrismaClientLike,
+    menuItemId: string,
+    name: string
+  ) {
+    return client.menuVariant.findUnique({
+      where: {
+        menuItemId_name: {
+          menuItemId,
+          name,
+        },
+      },
+      select: menuVariantSelect,
+    });
+  },
+
+  createMenuVariant(
+    client: PrismaClientLike,
+    data: {
+      menuItemId: string;
+      name: string;
+      price: number;
+      isDefault?: boolean;
+    }
+  ) {
+    return client.menuVariant.create({
+      data: {
+        menuItemId: data.menuItemId,
+        name: data.name,
+        price: data.price,
+        isDefault: data.isDefault ?? false,
+      },
+      select: menuVariantSelect,
+    });
+  },
+
+  updateMenuVariant(
+    client: PrismaClientLike,
+    id: string,
+    data: {
+      name?: string;
+      price?: number;
+      isDefault?: boolean;
+    }
+  ) {
+    return client.menuVariant.update({
+      where: { id },
+      data,
+      select: menuVariantSelect,
+    });
+  },
+
+  unsetDefaultMenuVariants(
+    client: PrismaClientLike,
+    menuItemId: string,
+    excludedVariantId?: string
+  ) {
+    return client.menuVariant.updateMany({
+      where: {
+        menuItemId,
+        deletedAt: null,
+        isDefault: true,
+        ...(excludedVariantId ? { id: { not: excludedVariantId } } : {}),
+      },
+      data: {
+        isDefault: false,
+      },
+    });
+  },
+
+  softDeleteMenuVariant(client: PrismaClientLike, id: string) {
+    return client.menuVariant.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+      select: menuVariantSelect,
+    });
+  },
+
+  restoreMenuVariant(client: PrismaClientLike, id: string) {
+    return client.menuVariant.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+      },
+      select: menuVariantSelect,
     });
   },
 };
