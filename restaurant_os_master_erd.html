@@ -1,0 +1,396 @@
+<style>
+#erd svg.erDiagram .divider path { stroke-opacity: 0.5; }
+#erd svg.erDiagram .row-rect-odd path,
+#erd svg.erDiagram .row-rect-odd rect,
+#erd svg.erDiagram .row-rect-even path,
+#erd svg.erDiagram .row-rect-even rect { stroke: none !important; }
+</style>
+<div id="erd"></div>
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: '"Anthropic Sans", sans-serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '12px',
+    fontFamily: '"Anthropic Sans", sans-serif',
+    lineColor: dark ? '#9c9a92' : '#73726c',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+  },
+});
+const src = `erDiagram
+  ROLE ||--o{ EMPLOYEE : "has many"
+  EMPLOYEE ||--o{ "ORDER" : "creates"
+  DININGTABLE ||--o{ "ORDER" : "hosts"
+  CUSTOMER ||--o{ "ORDER" : "places"
+  MENUCATEGORY ||--o{ MENUITEM : "contains"
+  MENUITEM ||--o{ MENUITEMIMAGE : "has"
+  MENUITEM ||--|{ MENUVARIANT : "priced as"
+  MENUITEM ||--o{ MODIFIERGROUP : "offers"
+  MODIFIERGROUP ||--|{ MODIFIER : "has"
+  MENUVARIANT ||--o{ ORDERITEM : "ordered as"
+  "ORDER" ||--|{ ORDERITEM : "contains"
+  ORDERITEM ||--o{ ORDERITEMMODIFIER : "customized by"
+  MODIFIER ||--o{ ORDERITEMMODIFIER : "chosen as"
+  "ORDER" ||--|| KITCHENTICKET : "generates"
+  KITCHENTICKET ||--|{ KITCHENTICKETITEM : "contains"
+  ORDERITEM ||--|| KITCHENTICKETITEM : "tracked as"
+  "ORDER" ||--|| INVOICE : "generates"
+  INVOICE }o--o| DISCOUNT : "applies"
+  INVOICE }o--o| TAX : "applies"
+  INVOICE ||--o{ PAYMENT : "settled by"
+  DININGTABLE ||--o{ RESERVATION : "booked as"
+  CUSTOMER ||--o{ RESERVATION : "makes"
+  EMPLOYEE ||--o{ NOTIFICATION : "receives"
+  EMPLOYEE ||--o{ AUDITLOG : "performs"
+  EMPLOYEE ||--o{ ACTIVITYLOG : "performs"
+  EMPLOYEE ||--o{ SHIFT : "works"
+  MENUITEM ||--|| RECIPE : "made from"
+  RECIPE ||--|{ RECIPEITEM : "contains"
+  INGREDIENT ||--o{ RECIPEITEM : "used in"
+  UNIT ||--o{ INGREDIENT : "measures"
+  SUPPLIER ||--o{ PURCHASEORDER : "fulfills"
+  PURCHASEORDER ||--|{ PURCHASEORDERITEM : "contains"
+  INGREDIENT ||--o{ PURCHASEORDERITEM : "ordered as"
+  INGREDIENT ||--|| STOCK : "tracked as"
+  STOCK ||--o{ STOCKTRANSACTION : "logs"
+
+  ROLE {
+    string id PK
+    string name
+    string description
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  EMPLOYEE {
+    string id PK
+    string roleId FK
+    string name
+    string email
+    string password
+    string phone
+    boolean isActive
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  DININGTABLE {
+    string id PK
+    string tableNumber
+    string floor
+    int capacity
+    enum status
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  CUSTOMER {
+    string id PK
+    string name
+    string phone
+    string email
+    int loyaltyPoints
+    datetime lastVisit
+    int totalOrders
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  MENUCATEGORY {
+    string id PK
+    string name
+    string description
+    int displayOrder
+    boolean isActive
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  MENUITEM {
+    string id PK
+    string categoryId FK
+    string name
+    string description
+    boolean isAvailable
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  MENUITEMIMAGE {
+    string id PK
+    string menuItemId FK
+    string url
+    int displayOrder
+    datetime createdAt
+  }
+  MENUVARIANT {
+    string id PK
+    string menuItemId FK
+    string name
+    decimal price
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  MODIFIERGROUP {
+    string id PK
+    string menuItemId FK
+    string name
+    boolean isRequired
+    int minSelect
+    int maxSelect
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  MODIFIER {
+    string id PK
+    string modifierGroupId FK
+    string name
+    decimal priceAdjustment
+    boolean isAvailable
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  "ORDER" {
+    string id PK
+    string tableId FK
+    string customerId FK
+    string employeeId FK
+    enum orderType
+    enum status
+    decimal totalAmount
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  ORDERITEM {
+    string id PK
+    string orderId FK
+    string variantId FK
+    int quantity
+    decimal price
+    string notes
+    datetime createdAt
+    datetime updatedAt
+  }
+  ORDERITEMMODIFIER {
+    string id PK
+    string orderItemId FK
+    string modifierId FK
+    decimal priceAdjustment
+    datetime createdAt
+  }
+  KITCHENTICKET {
+    string id PK
+    string orderId FK
+    enum status
+    datetime createdAt
+    datetime updatedAt
+  }
+  KITCHENTICKETITEM {
+    string id PK
+    string kitchenTicketId FK
+    string orderItemId FK
+    enum status
+    string notes
+    datetime createdAt
+    datetime updatedAt
+  }
+  INVOICE {
+    string id PK
+    string orderId FK
+    string discountId FK
+    string taxId FK
+    string invoiceNumber
+    decimal subtotal
+    decimal taxAmount
+    decimal discountAmount
+    decimal totalAmount
+    datetime createdAt
+    datetime updatedAt
+  }
+  PAYMENT {
+    string id PK
+    string invoiceId FK
+    decimal amount
+    enum method
+    enum status
+    datetime paidAt
+    datetime createdAt
+  }
+  DISCOUNT {
+    string id PK
+    string name
+    enum type
+    decimal value
+    string code
+    boolean isActive
+    date validFrom
+    date validTo
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  TAX {
+    string id PK
+    string name
+    decimal rate
+    boolean isActive
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  RESERVATION {
+    string id PK
+    string tableId FK
+    string customerId FK
+    datetime reservationTime
+    int partySize
+    enum status
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  NOTIFICATION {
+    string id PK
+    string employeeId FK
+    string title
+    string message
+    enum type
+    boolean isRead
+    datetime createdAt
+  }
+  AUDITLOG {
+    string id PK
+    string employeeId FK
+    string action
+    string entityType
+    string entityId
+    string oldValue
+    string newValue
+    datetime createdAt
+  }
+  ACTIVITYLOG {
+    string id PK
+    string employeeId FK
+    string action
+    string description
+    string ipAddress
+    datetime createdAt
+  }
+  SHIFT {
+    string id PK
+    string employeeId FK
+    datetime startTime
+    datetime endTime
+    datetime createdAt
+  }
+  UNIT {
+    string id PK
+    string name
+    string abbreviation
+    datetime createdAt
+    datetime updatedAt
+  }
+  INGREDIENT {
+    string id PK
+    string unitId FK
+    string name
+    decimal reorderLevel
+    decimal costPerUnit
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  RECIPE {
+    string id PK
+    string menuItemId FK
+    string name
+    decimal yieldQuantity
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  RECIPEITEM {
+    string id PK
+    string recipeId FK
+    string ingredientId FK
+    decimal quantityRequired
+  }
+  SUPPLIER {
+    string id PK
+    string name
+    string contactPerson
+    string phone
+    string email
+    string address
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt
+  }
+  PURCHASEORDER {
+    string id PK
+    string supplierId FK
+    date orderDate
+    string status
+    decimal totalAmount
+    datetime createdAt
+    datetime updatedAt
+  }
+  PURCHASEORDERITEM {
+    string id PK
+    string purchaseOrderId FK
+    string ingredientId FK
+    decimal quantity
+    decimal unitPrice
+  }
+  STOCK {
+    string id PK
+    string ingredientId FK
+    decimal quantityAvailable
+    datetime lastUpdated
+  }
+  STOCKTRANSACTION {
+    string id PK
+    string stockId FK
+    enum type
+    decimal quantity
+    string referenceId
+    datetime createdAt
+  }
+`;
+const { svg } = await mermaid.render('erd-svg', src);
+document.getElementById('erd').innerHTML = svg;
+
+document.querySelectorAll('#erd svg.erDiagram .node').forEach(node => {
+  const firstPath = node.querySelector('path[d]');
+  if (!firstPath) return;
+  const d = firstPath.getAttribute('d');
+  const nums = d.match(/-?[\d.]+/g)?.map(Number);
+  if (!nums || nums.length < 8) return;
+  const xs = [nums[0], nums[2], nums[4], nums[6]];
+  const ys = [nums[1], nums[3], nums[5], nums[7]];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  rect.setAttribute('x', x); rect.setAttribute('y', y);
+  rect.setAttribute('width', w); rect.setAttribute('height', h);
+  rect.setAttribute('rx', '8');
+  for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+    if (firstPath.hasAttribute(a)) rect.setAttribute(a, firstPath.getAttribute(a));
+  }
+  firstPath.replaceWith(rect);
+});
+
+document.querySelectorAll('#erd svg.erDiagram .row-rect-odd path, #erd svg.erDiagram .row-rect-even path').forEach(p => {
+  p.setAttribute('stroke', 'none');
+});
+</script>

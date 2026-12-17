@@ -9,7 +9,9 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
 // =========================================
@@ -66,6 +68,13 @@ enum PaymentStatus {
   COMPLETED
   FAILED
   REFUNDED
+}
+
+enum InvoiceStatus {
+  OPEN
+  PARTIALLY_PAID
+  PAID
+  VOID
 }
 
 enum DiscountType {
@@ -137,12 +146,15 @@ model Employee {
   phone    String?
   isActive Boolean @default(true)
 
-  orders        Order[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
-  activityLogs  ActivityLog[]
-  shifts        Shift[]
-  refreshTokens RefreshToken[]
+  orders           Order[]
+  createdInvoices  Invoice[]      @relation("InvoiceCreatedBy")
+  voidedInvoices   Invoice[]      @relation("InvoiceVoidedBy")
+  recordedPayments Payment[]      @relation("PaymentRecordedBy")
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  activityLogs     ActivityLog[]
+  shifts           Shift[]
+  refreshTokens    RefreshToken[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -274,7 +286,8 @@ model MenuVariant {
   price     Decimal @db.Decimal(10, 2)
   isDefault Boolean @default(false)
 
-  orderItems OrderItem[]
+  orderItems   OrderItem[]
+  invoiceItems InvoiceItem[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -320,7 +333,6 @@ model Modifier {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  @@unique([modifierGroupId, name])
   @@map("modifier")
 }
 
@@ -392,6 +404,7 @@ model OrderItem {
   notes    String?
 
   modifiers         OrderItemModifier[]
+  invoiceItems      InvoiceItem[]
   kitchenTicketItem KitchenTicketItem?
 
   createdAt DateTime @default(now())
@@ -450,7 +463,7 @@ model Invoice {
   id String @id @default(cuid())
 
   orderId String @unique
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   discountId String?
   discount   Discount? @relation(fields: [discountId], references: [id])
@@ -458,12 +471,25 @@ model Invoice {
   taxId String?
   tax   Tax?    @relation(fields: [taxId], references: [id])
 
-  invoiceNumber  String  @unique
-  subtotal       Decimal @db.Decimal(10, 2)
-  taxAmount      Decimal @default(0) @db.Decimal(10, 2)
-  discountAmount Decimal @default(0) @db.Decimal(10, 2)
-  totalAmount    Decimal @db.Decimal(10, 2)
+  invoiceNumber  String        @unique
+  status         InvoiceStatus @default(OPEN)
+  subtotal       Decimal       @db.Decimal(10, 2)
+  taxAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal       @db.Decimal(10, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(10, 2)
+  amountDue      Decimal       @db.Decimal(10, 2)
+  changeAmount   Decimal       @default(0) @db.Decimal(10, 2)
+  discountReason String?
+  taxRate        Decimal       @default(0) @db.Decimal(5, 2)
+  createdById    String
+  createdBy      Employee      @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedById     String?
+  voidedBy       Employee?     @relation("InvoiceVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+  voidedAt       DateTime?
+  voidReason     String?
 
+  items    InvoiceItem[]
   payments Payment[]
 
   createdAt DateTime @default(now())
@@ -473,23 +499,58 @@ model Invoice {
   // Invoice
   @@index([discountId])
   @@index([taxId])
+  @@index([status])
+  @@index([createdById])
+  @@index([voidedById])
   @@map("invoice")
+}
+
+model InvoiceItem {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  orderItemId String?
+  orderItem   OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  variantId String?
+  variant   MenuVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  itemName       String
+  variantName    String
+  quantity       Int
+  unitPrice      Decimal @db.Decimal(10, 2)
+  modifierAmount Decimal @default(0) @db.Decimal(10, 2)
+  lineSubtotal   Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId])
+  @@index([orderItemId])
+  @@index([variantId])
+  @@map("invoiceitem")
 }
 
 model Payment {
   id String @id @default(cuid())
 
   invoiceId String
-  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
 
-  amount Decimal       @db.Decimal(10, 2)
-  method PaymentMethod
-  status PaymentStatus @default(PENDING)
-  paidAt DateTime?
+  amount         Decimal       @db.Decimal(10, 2)
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  paidAt         DateTime?
+  recordedById   String
+  recordedBy     Employee      @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  reference      String?
+  idempotencyKey String        @unique
 
   createdAt DateTime @default(now())
 
   @@index([status])
+  @@index([recordedById])
   // Payment
   @@index([invoiceId])
   @@map("payment")
@@ -657,6 +718,8 @@ model StockTransaction {
   quantity      Decimal              @db.Decimal(10, 2)
   referenceType StockReferenceType?
   referenceId   String?
+  reason        String?
+  notes         String?
 
   createdAt DateTime @default(now())
 

@@ -5,32 +5,47 @@ import type { Prisma } from "../../generated/prisma/client";
 import {
   MENU_CATEGORY_ACCESS,
   MENU_ITEM_ACCESS,
+  MENU_MODIFIER_ACCESS,
   MENU_PAGINATION,
+  MENU_MODIFIER_GROUP_ACCESS,
   MENU_VARIANT_ACCESS,
 } from "./menu.constants";
 import {
   menuRepository,
   type MenuCategoryRecord,
   type MenuItemRecord,
+  type MenuModifierGroupRecord,
+  type MenuModifierRecord,
   type MenuVariantRecord,
 } from "./menu.repository";
 import type {
   CreateMenuCategoryInput,
   CreateMenuItemInput,
+  CreateMenuModifierGroupInput,
+  CreateMenuModifierInput,
   CreateMenuVariantInput,
   ListMenuCategoriesInput,
   ListMenuItemsInput,
+  ListMenuModifierGroupsInput,
+  ListMenuModifiersInput,
   ListMenuVariantsInput,
   MenuActor,
   MenuCategoryListResponse,
   MenuItemListResponse,
+  MenuModifierGroupListResponse,
+  MenuModifierListResponse,
   MenuVariantListResponse,
   SafeMenuCategoryResponse,
   SafeMenuItemResponse,
+  SafeMenuModifierGroupResponse,
+  SafeMenuModifierResponse,
   SafeMenuVariantResponse,
   UpdateMenuCategoryInput,
   UpdateMenuItemAvailabilityInput,
   UpdateMenuItemInput,
+  UpdateMenuModifierAvailabilityInput,
+  UpdateMenuModifierGroupInput,
+  UpdateMenuModifierInput,
   UpdateMenuVariantInput,
 } from "./menu.types";
 
@@ -74,6 +89,52 @@ const toSafeMenuVariant = (variant: MenuVariantRecord): SafeMenuVariantResponse 
   isDefault: variant.isDefault,
   createdAt: variant.createdAt,
   updatedAt: variant.updatedAt,
+});
+
+const toSafeMenuModifierGroup = (
+  group: MenuModifierGroupRecord
+): SafeMenuModifierGroupResponse => ({
+  id: group.id,
+  menuItemId: group.menuItemId,
+  menuItem: {
+    id: group.menuItem.id,
+    name: group.menuItem.name,
+    isAvailable: group.menuItem.isAvailable,
+    deletedAt: group.menuItem.deletedAt,
+  },
+  name: group.name,
+  isRequired: group.isRequired,
+  minSelect: group.minSelect,
+  maxSelect: group.maxSelect,
+  createdAt: group.createdAt,
+  updatedAt: group.updatedAt,
+});
+
+const toSafeMenuModifier = (modifier: MenuModifierRecord): SafeMenuModifierResponse => ({
+  id: modifier.id,
+  modifierGroupId: modifier.modifierGroupId,
+  modifierGroup: {
+    id: modifier.modifierGroup.id,
+    name: modifier.modifierGroup.name,
+    deletedAt: modifier.modifierGroup.deletedAt,
+    menuItem: {
+      id: modifier.modifierGroup.menuItem.id,
+      name: modifier.modifierGroup.menuItem.name,
+      isAvailable: modifier.modifierGroup.menuItem.isAvailable,
+      deletedAt: modifier.modifierGroup.menuItem.deletedAt,
+      category: {
+        id: modifier.modifierGroup.menuItem.category.id,
+        name: modifier.modifierGroup.menuItem.category.name,
+        deletedAt: modifier.modifierGroup.menuItem.category.deletedAt,
+        isActive: modifier.modifierGroup.menuItem.category.isActive,
+      },
+    },
+  },
+  name: modifier.name,
+  priceAdjustment: modifier.priceAdjustment.toFixed(2),
+  isAvailable: modifier.isAvailable,
+  createdAt: modifier.createdAt,
+  updatedAt: modifier.updatedAt,
 });
 
 const normalizeName = (name: string) => name.trim();
@@ -155,6 +216,50 @@ const ensureVariantRestoreAccess = (actor: MenuActor) => {
   ensureAccess(actor, MENU_VARIANT_ACCESS.RESTORE);
 };
 
+const ensureModifierGroupReadAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_GROUP_ACCESS.READ);
+};
+
+const ensureModifierGroupCreateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_GROUP_ACCESS.CREATE);
+};
+
+const ensureModifierGroupUpdateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_GROUP_ACCESS.UPDATE);
+};
+
+const ensureModifierGroupDeleteAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_GROUP_ACCESS.DELETE);
+};
+
+const ensureModifierGroupRestoreAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_GROUP_ACCESS.RESTORE);
+};
+
+const ensureModifierReadAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.READ);
+};
+
+const ensureModifierCreateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.CREATE);
+};
+
+const ensureModifierUpdateAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.UPDATE);
+};
+
+const ensureModifierAvailabilityAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.AVAILABILITY);
+};
+
+const ensureModifierDeleteAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.DELETE);
+};
+
+const ensureModifierRestoreAccess = (actor: MenuActor) => {
+  ensureAccess(actor, MENU_MODIFIER_ACCESS.RESTORE);
+};
+
 const translatePrismaConflict = (error: unknown, fallbackMessage: string): never => {
   if (
     typeof error === "object" &&
@@ -190,6 +295,33 @@ const translatePrismaVariantConflict = (error: unknown, fallbackMessage: string)
       (typeof target === "string" && target.includes("menuItemId_name"))
     ) {
       throw new AppError("Menu variant with this name already exists", 409);
+    }
+
+    throw new AppError(fallbackMessage, 409);
+  }
+
+  throw error;
+};
+
+const translatePrismaModifierGroupConflict = (
+  error: unknown,
+  fallbackMessage: string
+): never => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  ) {
+    const target = (error as { meta?: { target?: unknown } }).meta?.target;
+
+    if (
+      (Array.isArray(target) &&
+        target.includes("menuItemId") &&
+        target.includes("name")) ||
+      (typeof target === "string" && target.includes("menuItemId_name"))
+    ) {
+      throw new AppError("Menu modifier group with this name already exists", 409);
     }
 
     throw new AppError(fallbackMessage, 409);
@@ -293,6 +425,14 @@ const ensureActiveMenuItemForVariant = (item: MenuItemRecord | null) => {
   return item;
 };
 
+const ensureActiveMenuItemForModifierGroup = (item: MenuItemRecord | null) => {
+  if (!item || item.deletedAt !== null || item.category.deletedAt !== null) {
+    throw new AppError("Menu item not found", 404);
+  }
+
+  return item;
+};
+
 const ensureRestorableMenuItemForVariant = (item: MenuItemRecord | null) => {
   if (!item) {
     throw new AppError("Menu item not found", 404);
@@ -300,6 +440,21 @@ const ensureRestorableMenuItemForVariant = (item: MenuItemRecord | null) => {
 
   if (item.deletedAt !== null || item.category.deletedAt !== null) {
     throw new AppError("Cannot restore menu variant because its menu item is deleted", 409);
+  }
+
+  return item;
+};
+
+const ensureRestorableMenuItemForModifierGroup = (item: MenuItemRecord | null) => {
+  if (!item) {
+    throw new AppError("Menu item not found", 404);
+  }
+
+  if (item.deletedAt !== null || item.category.deletedAt !== null) {
+    throw new AppError(
+      "Cannot restore menu modifier group because its menu item is deleted",
+      409
+    );
   }
 
   return item;
@@ -332,6 +487,76 @@ const buildMenuVariantWhere = (menuItemId: string) => ({
   deletedAt: null,
   menuItemId,
 });
+
+const buildMenuModifierGroupWhere = (menuItemId: string) => ({
+  deletedAt: null,
+  menuItemId,
+  menuItem: {
+    deletedAt: null,
+    category: {
+      deletedAt: null,
+    },
+  },
+});
+
+const buildMenuModifierWhere = (modifierGroupId: string) => ({
+  deletedAt: null,
+  modifierGroupId,
+  modifierGroup: {
+    deletedAt: null,
+    menuItem: {
+      deletedAt: null,
+      category: {
+        deletedAt: null,
+      },
+    },
+  },
+});
+
+const ensureValidModifierGroupSelection = (minSelect: number, maxSelect: number) => {
+  if (maxSelect < minSelect) {
+    throw new AppError("Max select must be greater than or equal to min select", 400);
+  }
+};
+
+const parseModifierPriceAdjustment = (value: number | string | undefined): number => {
+  if (value === undefined) {
+    return 0;
+  }
+
+  const parsed = typeof value === "number" ? value : Number(value);
+
+  if (!Number.isFinite(parsed)) {
+    throw new AppError("Price adjustment must be a valid monetary value", 400);
+  }
+
+  return parsed;
+};
+
+const translatePrismaModifierConflict = (
+  error: unknown,
+  fallbackMessage: string
+): never => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  ) {
+    const target = (error as { meta?: { target?: unknown } }).meta?.target;
+
+    if (
+      (Array.isArray(target) && target.includes("modifierGroupId") && target.includes("name")) ||
+      (typeof target === "string" && target.includes("modifierGroupId_name"))
+    ) {
+      throw new AppError("Menu modifier with this name already exists", 409);
+    }
+
+    throw new AppError(fallbackMessage, 409);
+  }
+
+  throw error;
+};
 
 export const menuService = {
   async listMenuCategories(
@@ -702,6 +927,224 @@ export const menuService = {
     };
   },
 
+  async listMenuModifierGroups(
+    actor: MenuActor,
+    menuItemId: string,
+    filters: ListMenuModifierGroupsInput
+  ): Promise<MenuModifierGroupListResponse> {
+    ensureModifierGroupReadAccess(actor);
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where = buildMenuModifierGroupWhere(menuItemId);
+
+    const [total, groups] = await prisma.$transaction([
+      menuRepository.countMenuModifierGroups(prisma, where),
+      menuRepository.findMenuModifierGroups(prisma, {
+        where,
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      data: groups.map(toSafeMenuModifierGroup),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
+  async getMenuModifierGroupById(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuModifierGroupResponse> {
+    ensureModifierGroupReadAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, id);
+
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    return toSafeMenuModifierGroup(group);
+  },
+
+  async createMenuModifierGroup(
+    actor: MenuActor,
+    menuItemId: string,
+    input: CreateMenuModifierGroupInput
+  ): Promise<SafeMenuModifierGroupResponse> {
+    ensureModifierGroupCreateAccess(actor);
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const name = normalizeName(input.name);
+    const minSelect = input.minSelect ?? 0;
+    const maxSelect = input.maxSelect ?? 1;
+
+    ensureValidModifierGroupSelection(minSelect, maxSelect);
+
+    const existingGroup = await menuRepository.findMenuModifierGroupByMenuItemIdAndName(
+      prisma,
+      menuItemId,
+      name
+    );
+
+    if (existingGroup) {
+      throw new AppError("Menu modifier group with this name already exists", 409);
+    }
+
+    try {
+      const group = await menuRepository.createMenuModifierGroup(prisma, {
+        menuItemId,
+        name,
+        isRequired: input.isRequired,
+        minSelect,
+        maxSelect,
+      });
+
+      return toSafeMenuModifierGroup(group);
+    } catch (error) {
+      return translatePrismaModifierGroupConflict(error, "Failed to create menu modifier group");
+    }
+  },
+
+  async updateMenuModifierGroup(
+    actor: MenuActor,
+    id: string,
+    input: UpdateMenuModifierGroupInput
+  ): Promise<SafeMenuModifierGroupResponse> {
+    ensureModifierGroupUpdateAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, id);
+
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const updateData: {
+      name?: string;
+      isRequired?: boolean;
+      minSelect?: number;
+      maxSelect?: number;
+    } = {};
+
+    if (input.name !== undefined) {
+      const normalizedName = normalizeName(input.name);
+      const existingGroup = await menuRepository.findMenuModifierGroupByMenuItemIdAndName(
+        prisma,
+        group.menuItemId,
+        normalizedName
+      );
+
+      if (existingGroup && existingGroup.id !== group.id) {
+        throw new AppError("Menu modifier group with this name already exists", 409);
+      }
+
+      updateData.name = normalizedName;
+    }
+
+    if (input.isRequired !== undefined) {
+      updateData.isRequired = input.isRequired;
+    }
+
+    const nextMinSelect = input.minSelect ?? group.minSelect;
+    const nextMaxSelect = input.maxSelect ?? group.maxSelect;
+
+    if (input.minSelect !== undefined || input.maxSelect !== undefined) {
+      ensureValidModifierGroupSelection(nextMinSelect, nextMaxSelect);
+      updateData.minSelect = nextMinSelect;
+      updateData.maxSelect = nextMaxSelect;
+    }
+
+    try {
+      const updatedGroup = await menuRepository.updateMenuModifierGroup(
+        prisma,
+        group.id,
+        updateData
+      );
+
+      return toSafeMenuModifierGroup(updatedGroup);
+    } catch (error) {
+      return translatePrismaModifierGroupConflict(error, "Failed to update menu modifier group");
+    }
+  },
+
+  async deleteMenuModifierGroup(actor: MenuActor, id: string) {
+    ensureModifierGroupDeleteAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, id);
+
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    await menuRepository.softDeleteMenuModifierGroup(prisma, group.id);
+
+    return {
+      deleted: true,
+    };
+  },
+
+  async restoreMenuModifierGroup(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuModifierGroupResponse> {
+    ensureModifierGroupRestoreAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, id);
+
+    if (!group) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    if (group.deletedAt === null) {
+      throw new AppError("Menu modifier group is already active", 409);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureRestorableMenuItemForModifierGroup(menuItem);
+
+    const existingGroup = await menuRepository.findMenuModifierGroupByMenuItemIdAndName(
+      prisma,
+      group.menuItemId,
+      group.name
+    );
+
+    if (existingGroup && existingGroup.id !== group.id) {
+      throw new AppError("Menu modifier group with this name already exists", 409);
+    }
+
+    try {
+      const restoredGroup = await menuRepository.restoreMenuModifierGroup(prisma, group.id);
+
+      return toSafeMenuModifierGroup(restoredGroup);
+    } catch (error) {
+      return translatePrismaModifierGroupConflict(
+        error,
+        "Failed to restore menu modifier group"
+      );
+    }
+  },
+
   async getMenuVariantById(
     actor: MenuActor,
     id: string
@@ -897,6 +1340,260 @@ export const menuService = {
       return toSafeMenuVariant(restoredVariant);
     } catch (error) {
       return translatePrismaVariantConflict(error, "Failed to restore menu variant");
+    }
+  },
+
+  async listMenuModifiers(
+    actor: MenuActor,
+    modifierGroupId: string,
+    filters: ListMenuModifiersInput
+  ): Promise<MenuModifierListResponse> {
+    ensureModifierReadAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where = buildMenuModifierWhere(modifierGroupId);
+
+    const [total, modifiers] = await prisma.$transaction([
+      menuRepository.countMenuModifiers(prisma, where),
+      menuRepository.findMenuModifiers(prisma, {
+        where,
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      data: modifiers.map(toSafeMenuModifier),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
+  async getMenuModifierById(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuModifierResponse> {
+    ensureModifierReadAccess(actor);
+
+    const modifier = await menuRepository.findMenuModifierById(prisma, id);
+    if (!modifier || modifier.deletedAt !== null) {
+      throw new AppError("Menu modifier not found", 404);
+    }
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifier.modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    return toSafeMenuModifier(modifier);
+  },
+
+  async createMenuModifier(
+    actor: MenuActor,
+    modifierGroupId: string,
+    input: CreateMenuModifierInput
+  ): Promise<SafeMenuModifierResponse> {
+    ensureModifierCreateAccess(actor);
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const name = normalizeName(input.name);
+    const priceAdjustment = parseModifierPriceAdjustment(input.priceAdjustment ?? 0);
+
+    const existingModifier = await menuRepository.findMenuModifierByModifierGroupIdAndName(
+      prisma,
+      group.id,
+      name
+    );
+
+    if (existingModifier) {
+      throw new AppError("Menu modifier with this name already exists", 409);
+    }
+
+    try {
+      const modifier = await menuRepository.createMenuModifier(prisma, {
+        modifierGroupId: group.id,
+        name,
+        priceAdjustment,
+        isAvailable: input.isAvailable,
+      });
+
+      return toSafeMenuModifier(modifier);
+    } catch (error) {
+      return translatePrismaModifierConflict(error, "Failed to create menu modifier");
+    }
+  },
+
+  async updateMenuModifier(
+    actor: MenuActor,
+    id: string,
+    input: UpdateMenuModifierInput
+  ): Promise<SafeMenuModifierResponse> {
+    ensureModifierUpdateAccess(actor);
+
+    const modifier = await menuRepository.findMenuModifierById(prisma, id);
+    if (!modifier || modifier.deletedAt !== null) {
+      throw new AppError("Menu modifier not found", 404);
+    }
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifier.modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const updateData: {
+      name?: string;
+      priceAdjustment?: number;
+      isAvailable?: boolean;
+    } = {};
+
+    if (input.name !== undefined) {
+      const normalizedName = normalizeName(input.name);
+      const existingModifier = await menuRepository.findMenuModifierByModifierGroupIdAndName(
+        prisma,
+        group.id,
+        normalizedName
+      );
+
+      if (existingModifier && existingModifier.id !== modifier.id) {
+        throw new AppError("Menu modifier with this name already exists", 409);
+      }
+
+      updateData.name = normalizedName;
+    }
+
+    if (input.priceAdjustment !== undefined) {
+      updateData.priceAdjustment = parseModifierPriceAdjustment(input.priceAdjustment);
+    }
+
+    if (input.isAvailable !== undefined) {
+      updateData.isAvailable = input.isAvailable;
+    }
+
+    try {
+      const updatedModifier = await menuRepository.updateMenuModifier(prisma, modifier.id, updateData);
+      return toSafeMenuModifier(updatedModifier);
+    } catch (error) {
+      return translatePrismaModifierConflict(error, "Failed to update menu modifier");
+    }
+  },
+
+  async updateMenuModifierAvailability(
+    actor: MenuActor,
+    id: string,
+    input: UpdateMenuModifierAvailabilityInput
+  ): Promise<SafeMenuModifierResponse> {
+    ensureModifierAvailabilityAccess(actor);
+
+    const modifier = await menuRepository.findMenuModifierById(prisma, id);
+    if (!modifier || modifier.deletedAt !== null) {
+      throw new AppError("Menu modifier not found", 404);
+    }
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifier.modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    const updatedModifier = await menuRepository.updateMenuModifierAvailability(
+      prisma,
+      modifier.id,
+      input.isAvailable
+    );
+
+    return toSafeMenuModifier(updatedModifier);
+  },
+
+  async deleteMenuModifier(actor: MenuActor, id: string) {
+    ensureModifierDeleteAccess(actor);
+
+    const modifier = await menuRepository.findMenuModifierById(prisma, id);
+    if (!modifier || modifier.deletedAt !== null) {
+      throw new AppError("Menu modifier not found", 404);
+    }
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifier.modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureActiveMenuItemForModifierGroup(menuItem);
+
+    await menuRepository.softDeleteMenuModifier(prisma, modifier.id);
+
+    return {
+      deleted: true,
+    };
+  },
+
+  async restoreMenuModifier(
+    actor: MenuActor,
+    id: string
+  ): Promise<SafeMenuModifierResponse> {
+    ensureModifierRestoreAccess(actor);
+
+    const modifier = await menuRepository.findMenuModifierById(prisma, id);
+    if (!modifier) {
+      throw new AppError("Menu modifier not found", 404);
+    }
+
+    if (modifier.deletedAt === null) {
+      throw new AppError("Menu modifier is already active", 409);
+    }
+
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifier.modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+
+    const menuItem = await menuRepository.findMenuItemById(prisma, group.menuItemId);
+    ensureRestorableMenuItemForModifierGroup(menuItem);
+
+    const existingModifier = await menuRepository.findMenuModifierByModifierGroupIdAndName(
+      prisma,
+      group.id,
+      modifier.name
+    );
+
+    if (existingModifier && existingModifier.id !== modifier.id) {
+      throw new AppError("Menu modifier with this name already exists", 409);
+    }
+
+    try {
+      const restoredModifier = await menuRepository.restoreMenuModifier(prisma, modifier.id);
+      return toSafeMenuModifier(restoredModifier);
+    } catch (error) {
+      return translatePrismaModifierConflict(error, "Failed to restore menu modifier");
     }
   },
 };

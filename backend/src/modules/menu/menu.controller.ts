@@ -9,13 +9,20 @@ import { menuService } from "./menu.service";
 import type {
   CreateMenuCategoryInput,
   CreateMenuItemInput,
+  CreateMenuModifierGroupInput,
+  CreateMenuModifierInput,
   CreateMenuVariantInput,
   ListMenuCategoriesInput,
   ListMenuItemsInput,
+  ListMenuModifierGroupsInput,
+  ListMenuModifiersInput,
   ListMenuVariantsInput,
   UpdateMenuCategoryInput,
   UpdateMenuItemAvailabilityInput,
   UpdateMenuItemInput,
+  UpdateMenuModifierAvailabilityInput,
+  UpdateMenuModifierGroupInput,
+  UpdateMenuModifierInput,
   UpdateMenuVariantInput,
 } from "./menu.types";
 
@@ -89,6 +96,28 @@ const parseListMenuItemsQuery = (query: Request["query"]): ListMenuItemsInput =>
 };
 
 const parseListMenuVariantsQuery = (query: Request["query"]): ListMenuVariantsInput => {
+  const pageValue = firstQueryValue(query.page);
+  const limitValue = firstQueryValue(query.limit);
+
+  return {
+    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
+    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
+  };
+};
+
+const parseListMenuModifierGroupsQuery = (
+  query: Request["query"]
+): ListMenuModifierGroupsInput => {
+  const pageValue = firstQueryValue(query.page);
+  const limitValue = firstQueryValue(query.limit);
+
+  return {
+    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
+    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
+  };
+};
+
+const parseListMenuModifiersQuery = (query: Request["query"]): ListMenuModifiersInput => {
   const pageValue = firstQueryValue(query.page);
   const limitValue = firstQueryValue(query.limit);
 
@@ -355,6 +384,184 @@ export const restoreMenuVariant = asyncHandler(async (req: Request, res: Respons
   res.status(200).json(
     new ApiResponse(MENU_MESSAGES.variantRestoreSuccess, {
       variant,
+    })
+  );
+});
+
+export const listMenuModifierGroups = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
+  const result = await menuService.listMenuModifierGroups(
+    actor,
+    menuItemId,
+    parseListMenuModifierGroupsQuery(req.query)
+  );
+
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupsListSuccess, result));
+});
+
+export const getMenuModifierGroupById = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
+
+  const modifierGroup = await menuService.getMenuModifierGroupById(actor, groupId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierGroupGetSuccess, {
+      modifierGroup,
+    })
+  );
+});
+
+export const createMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
+  const payload = req.body as CreateMenuModifierGroupInput;
+  const modifierGroup = await menuService.createMenuModifierGroup(actor, menuItemId, payload);
+
+  res.status(201).json(
+    new ApiResponse(MENU_MESSAGES.modifierGroupCreateSuccess, {
+      modifierGroup,
+    })
+  );
+});
+
+export const updateMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const payload = req.body as UpdateMenuModifierGroupInput;
+  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
+
+  const modifierGroup = await menuService.updateMenuModifierGroup(actor, groupId, payload);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierGroupUpdateSuccess, {
+      modifierGroup,
+    })
+  );
+});
+
+export const deleteMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
+
+  await menuService.deleteMenuModifierGroup(actor, groupId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierGroupDeleteSuccess, {
+      deleted: true,
+    })
+  );
+});
+
+export const restoreMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
+
+  const modifierGroup = await menuService.restoreMenuModifierGroup(actor, groupId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierGroupRestoreSuccess, {
+      modifierGroup,
+    })
+  );
+});
+
+export const listMenuModifiers = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const modifierGroupId = parseIdParam(
+    req.params.modifierGroupId,
+    "Menu modifier group ID is required"
+  );
+  const result = await menuService.listMenuModifiers(
+    actor,
+    modifierGroupId,
+    parseListMenuModifiersQuery(req.query)
+  );
+
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifiersListSuccess, result));
+});
+
+export const getMenuModifierById = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
+
+  const modifier = await menuService.getMenuModifierById(actor, modifierId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierGetSuccess, {
+      modifier,
+    })
+  );
+});
+
+export const createMenuModifier = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const modifierGroupId = parseIdParam(
+    req.params.modifierGroupId,
+    "Menu modifier group ID is required"
+  );
+  const payload = req.body as CreateMenuModifierInput;
+  const modifier = await menuService.createMenuModifier(actor, modifierGroupId, payload);
+
+  res.status(201).json(
+    new ApiResponse(MENU_MESSAGES.modifierCreateSuccess, {
+      modifier,
+    })
+  );
+});
+
+export const updateMenuModifier = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const payload = req.body as UpdateMenuModifierInput;
+  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
+
+  const modifier = await menuService.updateMenuModifier(actor, modifierId, payload);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierUpdateSuccess, {
+      modifier,
+    })
+  );
+});
+
+export const updateMenuModifierAvailability = asyncHandler(
+  async (req: Request, res: Response) => {
+    const actor = getAuthenticatedEmployee(req);
+    const payload = req.body as UpdateMenuModifierAvailabilityInput;
+    const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
+
+    const modifier = await menuService.updateMenuModifierAvailability(actor, modifierId, payload);
+
+    res.status(200).json(
+      new ApiResponse(MENU_MESSAGES.modifierAvailabilitySuccess, {
+        modifier,
+      })
+    );
+  }
+);
+
+export const deleteMenuModifier = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
+
+  await menuService.deleteMenuModifier(actor, modifierId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierDeleteSuccess, {
+      deleted: true,
+    })
+  );
+});
+
+export const restoreMenuModifier = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
+
+  const modifier = await menuService.restoreMenuModifier(actor, modifierId);
+
+  res.status(200).json(
+    new ApiResponse(MENU_MESSAGES.modifierRestoreSuccess, {
+      modifier,
     })
   );
 });

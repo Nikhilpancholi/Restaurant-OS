@@ -6,6 +6,8 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().default(5000),
+  CORS_ALLOWED_ORIGINS: z.string().default(""),
+  AUTH_COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).optional(),
 
   DATABASE_URL: z.string().min(1),
 

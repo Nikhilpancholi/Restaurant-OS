@@ -20,6 +20,14 @@ export type DiningTableRecord = Prisma.DiningTableGetPayload<{
 type PrismaClientLike = Prisma.TransactionClient | typeof prisma;
 
 export const diningTableRepository = {
+  lockDiningTableById(client: PrismaClientLike, id: string) {
+    return client.$queryRaw<{
+      id: string;
+      status: string;
+      deletedAt: Date | null;
+    }[]>`SELECT id, status, deletedAt FROM diningtable WHERE id = ${id} FOR UPDATE`;
+  },
+
   findDiningTables(
     client: PrismaClientLike,
     args: {

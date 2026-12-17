@@ -1,0 +1,2748 @@
+{
+  "info": {
+    "name": "Restaurant OS API",
+    "description": "Collection of the current implemented backend endpoints for Restaurant OS. Based on the current source code in the project routes, validations, controllers, and auth middleware.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "7af85d6a-4f48-40f3-9a8f-82f4253c3d48"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "employeeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tableId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "menuCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "menuItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variantId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "modifierGroupId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "modifierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kitchenTicketId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kitchenTicketItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unitId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ingredientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supplierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "recipeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "purchaseOrderId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints for login, refresh, logout, and the authenticated employee profile.",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"employee@example.com\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public login route. Uses the real auth controller and validation schema. On success, saves accessToken and refreshToken collection variables."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  }",
+                  "  if (json && json.data && json.data.employee && json.data.employee.id) {",
+                  "    pm.collectionVariables.set('employeeId', json.data.employee.id);",
+                  "  }",
+                  "  const refreshCookie = pm.cookies.get('refresh_token');",
+                  "  if (refreshCookie) {",
+                  "    pm.collectionVariables.set('refreshToken', refreshCookie);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refreshToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Refreshes the access token using the refresh token cookie. No auth header required."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refresh_token={{refreshToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Logs out the current session using the refresh token cookie."
+          }
+        },
+        {
+          "name": "Current Authenticated Employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Requires authentication through the auth middleware. Returns the current authenticated employee payload."
+          }
+        },
+        {
+          "name": "Inventory",
+          "description": "Inventory V1 workflow. Mutations require an ADMIN or MANAGER access token.",
+          "item": [
+            {
+              "name": "Units",
+              "item": [
+                {
+                  "name": "Create Unit",
+                  "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Kilogram\",\n  \"abbreviation\": \"kg\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/units", "host": ["{{baseUrl}}"], "path": ["inventory", "units"] } },
+                  "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unit created', function () { pm.response.to.have.status(201); });", "pm.environment.set('unitId', pm.response.json().data.unit.id);"] } }]
+                },
+                { "name": "List Units", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/units?page=1&limit=20", "host": ["{{baseUrl}}"], "path": ["inventory", "units"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }] } } }
+              ]
+            },
+            {
+              "name": "Ingredients and Stock",
+              "item": [
+                { "name": "Create Ingredient", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Flour\",\n  \"unitId\": \"{{unitId}}\",\n  \"reorderLevel\": 5,\n  \"costPerUnit\": 2.50\n}" }, "url": { "raw": "{{baseUrl}}/inventory/ingredients", "host": ["{{baseUrl}}"], "path": ["inventory", "ingredients"] } }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ingredient created', function () { pm.response.to.have.status(201); });", "pm.environment.set('ingredientId', pm.response.json().data.ingredient.id);"] } }] },
+                { "name": "List Low Stock", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/stock?lowStock=true", "host": ["{{baseUrl}}"], "path": ["inventory", "stock"], "query": [{ "key": "lowStock", "value": "true" }] } } },
+                { "name": "Adjust Stock", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 10,\n  \"reason\": \"Opening count\",\n  \"notes\": \"Physical audit\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/adjustments", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "adjustments"] } } },
+                { "name": "Record Wastage", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 2,\n  \"reason\": \"Spoiled\",\n  \"notes\": \"Expired before use\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/wastage", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "wastage"] } } },
+                { "name": "Record Usage Primitive", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 1,\n  \"notes\": \"Reserved for future Order/Kitchen integration\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/usage", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "usage"] } } },
+                { "name": "Transaction History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/transactions?ingredientId={{ingredientId}}", "host": ["{{baseUrl}}"], "path": ["inventory", "transactions"], "query": [{ "key": "ingredientId", "value": "{{ingredientId}}" }] } } }
+              ]
+            },
+            {
+              "name": "Suppliers, Recipes, and Purchases",
+              "item": [
+                { "name": "Create Supplier", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Fresh Foods\",\n  \"email\": \"fresh@example.com\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/suppliers", "host": ["{{baseUrl}}"], "path": ["inventory", "suppliers"] } } },
+                { "name": "Create Recipe", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"menuItemId\": \"{{menuItemId}}\",\n  \"name\": \"House Recipe\",\n  \"yieldQuantity\": 1,\n  \"items\": [{ \"ingredientId\": \"{{ingredientId}}\", \"quantityRequired\": 0.5 }]\n}" }, "url": { "raw": "{{baseUrl}}/inventory/recipes", "host": ["{{baseUrl}}"], "path": ["inventory", "recipes"] } } },
+                { "name": "Create Purchase Order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"items\": [{ \"ingredientId\": \"{{ingredientId}}\", \"quantity\": 4, \"unitPrice\": 3.00 }]\n}" }, "url": { "raw": "{{baseUrl}}/inventory/purchase-orders", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders"] } } },
+                { "name": "Order Purchase", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"ORDERED\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/purchase-orders/{{purchaseOrderId}}/status", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders", "{{purchaseOrderId}}", "status"] } } },
+                { "name": "Receive Purchase", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/purchase-orders/{{purchaseOrderId}}/receive", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders", "{{purchaseOrderId}}", "receive"] } } }
+              ]
+            },
+            {
+              "name": "Negative Tests",
+              "item": [
+                { "name": "Missing Adjustment Reason", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"quantity\": 1 }" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/adjustments", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "adjustments"] } } },
+                { "name": "Insufficient Stock", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"quantity\": 9999, \"reason\": \"Spoiled\" }" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/wastage", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "wastage"] } } },
+                { "name": "Invalid Purchase Transition", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"status\": \"DRAFT\" }" }, "url": { "raw": "{{baseUrl}}/inventory/purchase-orders/{{purchaseOrderId}}/status", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders", "{{purchaseOrderId}}", "status"] } } },
+                { "name": "Unauthorized Role", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"quantity\": 1, \"reason\": \"Attempt\" }" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/adjustments", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "adjustments"] }, "description": "Run with a WAITER, CHEF, or CASHIER token; mutation should return 403." } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "description": "Employee management endpoints. All require authentication and management access for the router (ADMIN or MANAGER only).",
+      "item": [
+        {
+          "name": "List Employees",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "" },
+                { "key": "roleId", "value": "{{roleId}}" },
+                { "key": "isActive", "value": "true" }
+              ]
+            },
+            "description": "List employees, supporting query filters used by the current controller and validation schema."
+          }
+        },
+        {
+          "name": "Get Employee By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "Fetch one employee by ID."
+          }
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"password\": \"StrongPass123\",\n  \"roleId\": \"{{roleId}}\",\n  \"phone\": \"+1234567890\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees"
+              ]
+            },
+            "description": "Create a new employee using the current schema. This route is behind auth and management access checks."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.employee && json.data.employee.id) {",
+                  "    pm.collectionVariables.set('employeeId', json.data.employee.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Employee",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Updated\",\n  \"email\": \"jane.updated@example.com\",\n  \"roleId\": \"{{roleId}}\",\n  \"phone\": \"+1234567899\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "Update an employee. The service enforces at least one field is present."
+          }
+        },
+        {
+          "name": "Update Employee Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{employeeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{employeeId}}",
+                "status"
+              ]
+            },
+            "description": "Toggle employee active state."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "description": "Customer endpoints. All routes require authentication.",
+      "item": [
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "List customers with the current pagination/search filters."
+          }
+        },
+        {
+          "name": "Get Customer By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Fetch one customer by ID."
+          }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"phone\": \"+1234567890\",\n  \"email\": \"john.doe@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "description": "Create a customer using the current validation schema."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.customer && json.data.customer.id) {",
+                  "    pm.collectionVariables.set('customerId', json.data.customer.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Updated\",\n  \"phone\": \"+1234567899\",\n  \"email\": \"john.updated@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Update a customer. Requires at least one field in the body."
+          }
+        },
+        {
+          "name": "Delete Customer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Soft-delete a customer."
+          }
+        },
+        {
+          "name": "Restore Customer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}",
+                "restore"
+              ]
+            },
+            "description": "Restores a soft-deleted customer."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dining Tables",
+      "description": "Dining table management endpoints. All routes require authentication.",
+      "item": [
+        {
+          "name": "List Dining Tables",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "" },
+                { "key": "status", "value": "AVAILABLE" },
+                { "key": "floor", "value": "1" }
+              ]
+            },
+            "description": "List dining tables using the current validation filters."
+          }
+        },
+        {
+          "name": "Get Dining Table By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Fetch one dining table by ID."
+          }
+        },
+        {
+          "name": "Create Dining Table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": \"T-01\",\n  \"floor\": \"1\",\n  \"capacity\": 4\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables"
+              ]
+            },
+            "description": "Create a dining table."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.table && json.data.table.id) {",
+                  "    pm.collectionVariables.set('tableId', json.data.table.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Dining Table",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableNumber\": \"T-01A\",\n  \"floor\": \"1\",\n  \"capacity\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Update dining table details."
+          }
+        },
+        {
+          "name": "Update Dining Table Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"AVAILABLE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/{{tableId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables",
+                "{{tableId}}",
+                "status"
+              ]
+            },
+            "description": "Update a dining table status. Valid status enum values are defined in the dining table constants and validation schema."
+          }
+        },
+        {
+          "name": "Delete Dining Table",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Soft-delete the dining table."
+          }
+        },
+        {
+          "name": "Restore Dining Table",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/{{tableId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dining-tables",
+                "{{tableId}}",
+                "restore"
+              ]
+            },
+            "description": "Restore a soft-deleted dining table."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu",
+      "description": "Menu endpoints grouped by category, item, variant, modifier group, and modifier.",
+      "item": [
+        {
+          "name": "Categories",
+          "item": [
+            {
+              "name": "List Categories",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "search", "value": "" },
+                    { "key": "isActive", "value": "true" }
+                  ]
+                },
+                "description": "List menu categories."
+              }
+            },
+            {
+              "name": "Get Category By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories/{{menuCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories",
+                    "{{menuCategoryId}}"
+                  ]
+                },
+                "description": "Get one menu category by ID."
+              }
+            },
+            {
+              "name": "Create Category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Appetizers\",\n  \"description\": \"Starter dishes\",\n  \"displayOrder\": 1,\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories"
+                  ]
+                },
+                "description": "Create a menu category."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const json = pm.response.json();",
+                      "  if (json && json.data && json.data.category && json.data.category.id) {",
+                      "    pm.collectionVariables.set('menuCategoryId', json.data.category.id);",
+                      "  }",
+                      "}",
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Category",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Starters\",\n  \"description\": \"Updated starter category\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories/{{menuCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories",
+                    "{{menuCategoryId}}"
+                  ]
+                },
+                "description": "Update the menu category."
+              }
+            },
+            {
+              "name": "Delete Category",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories/{{menuCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories",
+                    "{{menuCategoryId}}"
+                  ]
+                },
+                "description": "Soft-delete the menu category."
+              }
+            },
+            {
+              "name": "Restore Category",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories/{{menuCategoryId}}/restore",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories",
+                    "{{menuCategoryId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted category."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Items",
+          "item": [
+            {
+              "name": "List Items",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "search", "value": "" },
+                    { "key": "categoryId", "value": "{{menuCategoryId}}" },
+                    { "key": "isAvailable", "value": "true" }
+                  ]
+                },
+                "description": "List menu items with optional filters."
+              }
+            },
+            {
+              "name": "Get Item By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}"
+                  ]
+                },
+                "description": "Fetch one menu item by ID."
+              }
+            },
+            {
+              "name": "Create Item",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{menuCategoryId}}\",\n  \"name\": \"Margherita Pizza\",\n  \"description\": \"Classic pizza\",\n  \"isAvailable\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items"
+                  ]
+                },
+                "description": "Create a menu item."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const json = pm.response.json();",
+                      "  if (json && json.data && json.data.item && json.data.item.id) {",
+                      "    pm.collectionVariables.set('menuItemId', json.data.item.id);",
+                      "  }",
+                      "}",
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Item",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Margherita Pizza Deluxe\",\n  \"description\": \"Updated pizza\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}"
+                  ]
+                },
+                "description": "Update menu item details."
+              }
+            },
+            {
+              "name": "Update Item Availability",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isAvailable\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/availability",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "availability"
+                  ]
+                },
+                "description": "Update menu item availability."
+              }
+            },
+            {
+              "name": "Delete Item",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}"
+                  ]
+                },
+                "description": "Soft-delete a menu item."
+              }
+            },
+            {
+              "name": "Restore Item",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/restore",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted menu item."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Variants",
+          "item": [
+            {
+              "name": "List Variants For Item",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/variants?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "variants"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                },
+                "description": "List item variants."
+              }
+            },
+            {
+              "name": "Create Variant",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Small\",\n  \"price\": 12.5,\n  \"isDefault\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/variants",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "variants"
+                  ]
+                },
+                "description": "Create a menu variant for a menu item."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const json = pm.response.json();",
+                      "  if (json && json.data && json.data.variant && json.data.variant.id) {",
+                      "    pm.collectionVariables.set('variantId', json.data.variant.id);",
+                      "  }",
+                      "}",
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Variant By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/variants/{{variantId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "variants",
+                    "{{variantId}}"
+                  ]
+                },
+                "description": "Fetch one menu variant by ID."
+              }
+            },
+            {
+              "name": "Update Variant",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Medium\",\n  \"price\": 14.5,\n  \"isDefault\": false\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/variants/{{variantId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "variants",
+                    "{{variantId}}"
+                  ]
+                },
+                "description": "Update the menu variant."
+              }
+            },
+            {
+              "name": "Delete Variant",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/variants/{{variantId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "variants",
+                    "{{variantId}}"
+                  ]
+                },
+                "description": "Soft-delete the menu variant."
+              }
+            },
+            {
+              "name": "Restore Variant",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/variants/{{variantId}}/restore",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "variants",
+                    "{{variantId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted menu variant."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier Groups",
+          "item": [
+            {
+              "name": "List Modifier Groups For Item",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/modifier-groups?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "modifier-groups"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                },
+                "description": "List modifier groups for a menu item."
+              }
+            },
+            {
+              "name": "Create Modifier Group",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Toppings\",\n  \"isRequired\": false,\n  \"minSelect\": 0,\n  \"maxSelect\": 3\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/modifier-groups",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "modifier-groups"
+                  ]
+                },
+                "description": "Create a menu modifier group."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const json = pm.response.json();",
+                      "  if (json && json.data && json.data.modifierGroup && json.data.modifierGroup.id) {",
+                      "    pm.collectionVariables.set('modifierGroupId', json.data.modifierGroup.id);",
+                      "  }",
+                      "}",
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Modifier Group By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}"
+                  ]
+                },
+                "description": "Fetch one modifier group by ID."
+              }
+            },
+            {
+              "name": "Update Modifier Group",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Extra Toppings\",\n  \"isRequired\": false,\n  \"minSelect\": 1,\n  \"maxSelect\": 2\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}"
+                  ]
+                },
+                "description": "Update the modifier group."
+              }
+            },
+            {
+              "name": "Delete Modifier Group",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}"
+                  ]
+                },
+                "description": "Soft-delete the modifier group."
+              }
+            },
+            {
+              "name": "Restore Modifier Group",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}/restore",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted modifier group."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifiers",
+          "item": [
+            {
+              "name": "List Modifiers For Group",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}/modifiers?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}",
+                    "modifiers"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                },
+                "description": "List menu modifiers in a modifier group."
+              }
+            },
+            {
+              "name": "Create Modifier",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Pepperoni\",\n  \"priceAdjustment\": 1.5,\n  \"isAvailable\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}/modifiers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifier-groups",
+                    "{{modifierGroupId}}",
+                    "modifiers"
+                  ]
+                },
+                "description": "Create a menu modifier in the currently selected group."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const json = pm.response.json();",
+                      "  if (json && json.data && json.data.modifier && json.data.modifier.id) {",
+                      "    pm.collectionVariables.set('modifierId', json.data.modifier.id);",
+                      "  }",
+                      "}",
+                      ""
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Modifier By ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifiers/{{modifierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifiers",
+                    "{{modifierId}}"
+                  ]
+                },
+                "description": "Fetch one modifier by ID."
+              }
+            },
+            {
+              "name": "Update Modifier",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Pepperoni Deluxe\",\n  \"priceAdjustment\": 2\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifiers/{{modifierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifiers",
+                    "{{modifierId}}"
+                  ]
+                },
+                "description": "Update the modifier."
+              }
+            },
+            {
+              "name": "Update Modifier Availability",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isAvailable\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifiers/{{modifierId}}/availability",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifiers",
+                    "{{modifierId}}",
+                    "availability"
+                  ]
+                },
+                "description": "Update modifier availability."
+              }
+            },
+            {
+              "name": "Delete Modifier",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifiers/{{modifierId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifiers",
+                    "{{modifierId}}"
+                  ]
+                },
+                "description": "Soft-delete a modifier."
+              }
+            },
+            {
+              "name": "Restore Modifier",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifiers/{{modifierId}}/restore",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "modifiers",
+                    "{{modifierId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted modifier."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "Order endpoints. All routes require authentication and the service enforces order role/transition business rules.",
+      "item": [
+        {
+          "name": "List Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?page=1&limit=20&status=PENDING&orderType=DINE_IN&tableId={{tableId}}&customerId={{customerId}}&employeeId={{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "PENDING" },
+                { "key": "orderType", "value": "DINE_IN" },
+                { "key": "tableId", "value": "{{tableId}}" },
+                { "key": "customerId", "value": "{{customerId}}" },
+                { "key": "employeeId", "value": "{{employeeId}}" }
+              ]
+            },
+            "description": "List orders with the current filter keys supported by the service: status, orderType, tableId, customerId, employeeId, page, limit."
+          }
+        },
+        {
+          "name": "Get Order By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Fetch an active order by ID."
+          }
+        },
+        {
+          "name": "Create TAKEAWAY Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": [\"{{modifierId}}\"],\n      \"notes\": \"No onion\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Create a takeaway order. The authenticated employee is detected from the auth context, and pricing is calculated by the service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.order && json.data.order.id) {",
+                  "    pm.collectionVariables.set('orderId', json.data.order.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create DINE_IN Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"DINE_IN\",\n  \"tableId\": \"{{tableId}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 2,\n      \"modifierIds\": [\"{{modifierId}}\"],\n      \"notes\": \"Extra cheese\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Create a dine-in order. Requires a tableId and the table must be AVAILABLE and not already occupied by another active order."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.order && json.data.order.id) {",
+                  "    pm.collectionVariables.set('orderId', json.data.order.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create DELIVERY Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"DELIVERY\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": [\"{{modifierId}}\"],\n      \"notes\": \"Deliver to apartment 12\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Create a delivery order. A table ID must be absent for takeaway and delivery orders."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json && json.data && json.data.order && json.data.order.id) {",
+                  "    pm.collectionVariables.set('orderId', json.data.order.id);",
+                  "  }",
+                  "}",
+                  ""
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 3,\n      \"modifierIds\": [\"{{modifierId}}\"],\n      \"notes\": \"Updated order\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Update an order. The service allows only PENDING orders to be edited."
+          }
+        },
+        {
+          "name": "Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACCEPTED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Move an order to the next valid status, subject to the order status transition matrix and role access checks."
+          }
+        },
+        {
+          "name": "Delete Order",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Soft-delete an order, subject to the service's allowed state rules. For DINE_IN it may release the table if no other active order remains."
+          }
+        },
+        {
+          "name": "Restore Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "restore"
+              ]
+            },
+            "description": "Restore a soft-deleted order. DINE_IN orders reassign the table to OCCUPIED when valid."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - DINE_IN without table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"DINE_IN\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: DINE_IN orders require a tableId. The validation layer rejects missing table IDs."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - TAKEAWAY with table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"tableId\": \"{{tableId}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: TAKEAWAY and DELIVERY orders must not include a tableId."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - DELIVERY with table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"DELIVERY\",\n  \"tableId\": \"{{tableId}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: DELIVERY orders must not include a tableId."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Invalid Variant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"invalid-variant-id\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: invalid or deleted menu variant should be rejected by the service."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Unavailable Menu Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: unavailable menu items are rejected by the service."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Invalid Modifier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": [\"invalid-modifier-id\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: invalid modifier IDs are rejected."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Unavailable Modifier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": [\"{{modifierId}}\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: a modifier not available for sale should be rejected by the service."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Duplicate Modifier IDs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": [\"{{modifierId}}\", \"{{modifierId}}\"]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: duplicate modifier IDs are rejected by validation."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Invalid Quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Negative test: order item quantity must be at least 1."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Invalid Status Transition",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Negative test: invalid status transitions are rejected by the service."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Edit Non-PENDING Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Negative test: only PENDING orders may be edited."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Delete Non-Deleteable Order",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Negative test: only PENDING or CANCELLED orders may be soft-deleted."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Restore Order When Table Is Occupied",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "restore"
+              ]
+            },
+            "description": "Negative test: restoring a DINE_IN order while another active order occupies the same table should fail."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kitchen / KDS",
+      "description": "Kitchen Display System preparation workflow. Use a CHEF, ADMIN, or MANAGER accessToken for mutations.",
+      "item": [
+        {
+          "name": "Happy Path",
+          "item": [
+            {
+              "name": "Create Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+                },
+                "url": { "raw": "{{baseUrl}}/orders", "host": ["{{baseUrl}}"], "path": ["orders"] }
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Order created', function () { pm.response.to.have.status(201); });",
+                    "const json = pm.response.json();",
+                    "if (json.data && json.data.order && json.data.order.id) pm.collectionVariables.set('orderId', json.data.order.id);"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "List Kitchen Tickets",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/kitchen/tickets?page=1&limit=20&status=PENDING&orderType=TAKEAWAY",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["kitchen", "tickets"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "status", "value": "PENDING" },
+                    { "key": "orderType", "value": "TAKEAWAY" },
+                    { "key": "tableId", "value": "", "disabled": true },
+                    { "key": "ticketId", "value": "{{kitchenTicketId}}", "disabled": true }
+                  ]
+                }
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Tickets list returned', function () { pm.response.to.have.status(200); });",
+                    "const json = pm.response.json();",
+                    "const tickets = json.data && json.data.data;",
+                    "if (Array.isArray(tickets) && tickets[0] && tickets[0].id) pm.collectionVariables.set('kitchenTicketId', tickets[0].id);"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "Get Kitchen Ticket",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}"] }
+              },
+              "event": [{
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Ticket fetched', function () { pm.response.to.have.status(200); });",
+                    "const json = pm.response.json();",
+                    "const ticket = json.data && json.data.ticket;",
+                    "if (ticket && Array.isArray(ticket.items) && ticket.items[0] && ticket.items[0].id) pm.collectionVariables.set('kitchenTicketItemId', ticket.items[0].id);"
+                  ]
+                }
+              }]
+            },
+            {
+              "name": "Start Preparing Ticket",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"status\": \"PREPARING\"\n}" },
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "status"] }
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ticket is preparing', function () { pm.response.to.have.status(200); });", "pm.test('Status is PREPARING', function () { pm.expect(pm.response.json().data.ticket.status).to.eql('PREPARING'); });"] } }]
+            },
+            {
+              "name": "Get Kitchen Ticket - Preparing",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}"] }
+              }
+            },
+            {
+              "name": "Mark Ticket Ready",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"status\": \"READY\"\n}" },
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "status"] }
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ticket is ready', function () { pm.response.to.have.status(200); });", "pm.test('Status is READY', function () { pm.expect(pm.response.json().data.ticket.status).to.eql('READY'); });"] } }]
+            },
+            {
+              "name": "Get Kitchen Ticket - Ready",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Item Operations",
+          "item": [
+            {
+              "name": "Update Kitchen Item Status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"status\": \"PREPARING\"\n}" },
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/items/{{kitchenTicketItemId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "items", "{{kitchenTicketItemId}}", "status"] }
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Kitchen item updated', function () { pm.response.to.have.status(200); });"] } }]
+            }
+          ]
+        },
+        {
+          "name": "Negative Tests",
+          "item": [
+            {
+              "name": "Unauthenticated Request",
+              "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/kitchen/tickets", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets"] } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Unauthenticated request rejected', function () { pm.response.to.have.status(401); });"] } }]
+            },
+            {
+              "name": "Unauthorized Role",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"status\": \"PREPARING\"\n}" },
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "status"] },
+                "description": "Run with an accessToken belonging to a WAITER or CASHIER; Kitchen service rejects mutation with 403."
+              }
+            },
+            {
+              "name": "Invalid Ticket",
+              "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/kitchen/tickets/not-a-real-ticket", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "not-a-real-ticket"] } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing ticket returns 404', function () { pm.response.to.have.status(404); });"] } }]
+            },
+            {
+              "name": "Invalid Status Transition",
+              "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"READY\"\n}" }, "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "status"] } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid transition returns 400', function () { pm.response.to.have.status(400); });"] } }]
+            },
+            {
+              "name": "Invalid Request Body",
+              "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"INVALID\"\n}" }, "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "status"] } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid body returns 400', function () { pm.response.to.have.status(400); });"] } }]
+            },
+            {
+              "name": "Invalid Kitchen Item",
+              "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"READY\"\n}" }, "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/items/not-a-real-item/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "items", "not-a-real-item", "status"] } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing kitchen item returns 404', function () { pm.response.to.have.status(404); });"] } }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

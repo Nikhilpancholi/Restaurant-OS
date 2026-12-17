@@ -10,6 +10,10 @@ import customerRoutes from "../modules/customer/customer.routes";
 import diningTableRoutes from "../modules/dining-table/dining-table.routes";
 import employeeRoutes from "../modules/employee/employee.routes";
 import menuRoutes from "../modules/menu/menu.routes";
+import orderRoutes from "../modules/order/order.routes";
+import kitchenRoutes from "../modules/kitchen/kitchen.routes";
+import inventoryRoutes from "../modules/inventory/inventory.routes";
+import billingRoutes from "../modules/billing/billing.routes";
 
 const router = Router();
 
@@ -32,6 +36,10 @@ router.use("/customers", customerRoutes);
 router.use("/dining-tables", diningTableRoutes);
 router.use("/employees", employeeRoutes);
 router.use("/menu", menuRoutes);
+router.use("/orders", orderRoutes);
+router.use("/kitchen", kitchenRoutes);
+router.use("/inventory", inventoryRoutes);
+router.use("/billing", billingRoutes);
 
 router.get(
   "/test-error",

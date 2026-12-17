@@ -67,7 +67,7 @@ const getRefreshTokenMaxAge = () =>
 const getCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: env.NODE_ENV === "production" ? ("none" as const) : ("lax" as const),
+  sameSite: (env.AUTH_COOKIE_SAME_SITE ?? (env.NODE_ENV === "production" ? "none" : "lax")) as "lax" | "strict" | "none",
   path: AUTH_COOKIE_PATH,
   maxAge: getRefreshTokenMaxAge(),
 });
@@ -75,7 +75,7 @@ const getCookieOptions = () => ({
 const getClearCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: env.NODE_ENV === "production" ? ("none" as const) : ("lax" as const),
+  sameSite: (env.AUTH_COOKIE_SAME_SITE ?? (env.NODE_ENV === "production" ? "none" : "lax")) as "lax" | "strict" | "none",
   path: AUTH_COOKIE_PATH,
 });
 

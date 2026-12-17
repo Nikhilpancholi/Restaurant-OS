@@ -51,6 +51,60 @@ const menuVariantSelect = {
   },
 } satisfies Prisma.MenuVariantSelect;
 
+const menuModifierGroupSelect = {
+  id: true,
+  menuItemId: true,
+  name: true,
+  isRequired: true,
+  minSelect: true,
+  maxSelect: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true,
+  menuItem: {
+    select: {
+      id: true,
+      name: true,
+      isAvailable: true,
+      deletedAt: true,
+    },
+  },
+} satisfies Prisma.ModifierGroupSelect;
+
+const menuModifierSelect = {
+  id: true,
+  modifierGroupId: true,
+  name: true,
+  priceAdjustment: true,
+  isAvailable: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true,
+  modifierGroup: {
+    select: {
+      id: true,
+      name: true,
+      deletedAt: true,
+      menuItem: {
+        select: {
+          id: true,
+          name: true,
+          isAvailable: true,
+          deletedAt: true,
+          category: {
+            select: {
+              id: true,
+              name: true,
+              deletedAt: true,
+              isActive: true,
+            },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.ModifierSelect;
+
 export type MenuCategoryRecord = Prisma.MenuCategoryGetPayload<{
   select: typeof menuCategorySelect;
 }>;
@@ -61,6 +115,14 @@ export type MenuItemRecord = Prisma.MenuItemGetPayload<{
 
 export type MenuVariantRecord = Prisma.MenuVariantGetPayload<{
   select: typeof menuVariantSelect;
+}>;
+
+export type MenuModifierGroupRecord = Prisma.ModifierGroupGetPayload<{
+  select: typeof menuModifierGroupSelect;
+}>;
+
+export type MenuModifierRecord = Prisma.ModifierGetPayload<{
+  select: typeof menuModifierSelect;
 }>;
 
 type PrismaClientLike = Prisma.TransactionClient | typeof prisma;
@@ -294,6 +356,225 @@ export const menuRepository = {
     return client.menuVariant.findUnique({
       where: { id },
       select: menuVariantSelect,
+    });
+  },
+
+  findMenuModifierGroups(
+    client: PrismaClientLike,
+    args: {
+      where?: Prisma.ModifierGroupWhereInput;
+      skip: number;
+      take: number;
+    }
+  ) {
+    return client.modifierGroup.findMany({
+      where: args.where,
+      skip: args.skip,
+      take: args.take,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  countMenuModifierGroups(client: PrismaClientLike, where?: Prisma.ModifierGroupWhereInput) {
+    return client.modifierGroup.count({
+      where,
+    });
+  },
+
+  findMenuModifierGroupById(client: PrismaClientLike, id: string) {
+    return client.modifierGroup.findUnique({
+      where: { id },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  findMenuModifierGroupByMenuItemIdAndName(
+    client: PrismaClientLike,
+    menuItemId: string,
+    name: string
+  ) {
+    return client.modifierGroup.findFirst({
+      where: {
+        menuItemId,
+        name,
+        deletedAt: null,
+      },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  createMenuModifierGroup(
+    client: PrismaClientLike,
+    data: {
+      menuItemId: string;
+      name: string;
+      isRequired?: boolean;
+      minSelect?: number;
+      maxSelect?: number;
+    }
+  ) {
+    return client.modifierGroup.create({
+      data: {
+        menuItemId: data.menuItemId,
+        name: data.name,
+        isRequired: data.isRequired ?? false,
+        minSelect: data.minSelect ?? 0,
+        maxSelect: data.maxSelect ?? 1,
+      },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  updateMenuModifierGroup(
+    client: PrismaClientLike,
+    id: string,
+    data: {
+      name?: string;
+      isRequired?: boolean;
+      minSelect?: number;
+      maxSelect?: number;
+    }
+  ) {
+    return client.modifierGroup.update({
+      where: { id },
+      data,
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  softDeleteMenuModifierGroup(client: PrismaClientLike, id: string) {
+    return client.modifierGroup.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  restoreMenuModifierGroup(client: PrismaClientLike, id: string) {
+    return client.modifierGroup.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+      },
+      select: menuModifierGroupSelect,
+    });
+  },
+
+  findMenuModifiers(
+    client: PrismaClientLike,
+    args: {
+      where?: Prisma.ModifierWhereInput;
+      skip: number;
+      take: number;
+    }
+  ) {
+    return client.modifier.findMany({
+      where: args.where,
+      skip: args.skip,
+      take: args.take,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: menuModifierSelect,
+    });
+  },
+
+  countMenuModifiers(client: PrismaClientLike, where?: Prisma.ModifierWhereInput) {
+    return client.modifier.count({
+      where,
+    });
+  },
+
+  findMenuModifierById(client: PrismaClientLike, id: string) {
+    return client.modifier.findUnique({
+      where: { id },
+      select: menuModifierSelect,
+    });
+  },
+
+  findMenuModifierByModifierGroupIdAndName(
+    client: PrismaClientLike,
+    modifierGroupId: string,
+    name: string
+  ) {
+    return client.modifier.findFirst({
+      where: {
+        modifierGroupId,
+        name,
+        deletedAt: null,
+      },
+      select: menuModifierSelect,
+    });
+  },
+
+  createMenuModifier(
+    client: PrismaClientLike,
+    data: {
+      modifierGroupId: string;
+      name: string;
+      priceAdjustment?: number;
+      isAvailable?: boolean;
+    }
+  ) {
+    return client.modifier.create({
+      data: {
+        modifierGroupId: data.modifierGroupId,
+        name: data.name,
+        priceAdjustment: data.priceAdjustment ?? 0,
+        isAvailable: data.isAvailable ?? true,
+      },
+      select: menuModifierSelect,
+    });
+  },
+
+  updateMenuModifier(
+    client: PrismaClientLike,
+    id: string,
+    data: {
+      name?: string;
+      priceAdjustment?: number;
+      isAvailable?: boolean;
+    }
+  ) {
+    return client.modifier.update({
+      where: { id },
+      data,
+      select: menuModifierSelect,
+    });
+  },
+
+  updateMenuModifierAvailability(client: PrismaClientLike, id: string, isAvailable: boolean) {
+    return client.modifier.update({
+      where: { id },
+      data: {
+        isAvailable,
+      },
+      select: menuModifierSelect,
+    });
+  },
+
+  softDeleteMenuModifier(client: PrismaClientLike, id: string) {
+    return client.modifier.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+      select: menuModifierSelect,
+    });
+  },
+
+  restoreMenuModifier(client: PrismaClientLike, id: string) {
+    return client.modifier.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+      },
+      select: menuModifierSelect,
     });
   },
 

@@ -6,40 +6,65 @@ import { validate } from "../../middlewares/validate.middleware";
 import {
   createMenuCategory,
   createMenuItem,
+  createMenuModifier,
+  createMenuModifierGroup,
   createMenuVariant,
   deleteMenuCategory,
   deleteMenuItem,
+  deleteMenuModifier,
+  deleteMenuModifierGroup,
   deleteMenuVariant,
   getMenuCategoryById,
   getMenuItemById,
+  getMenuModifierById,
+  getMenuModifierGroupById,
   getMenuVariantById,
   listMenuCategories,
   listMenuItems,
+  listMenuModifierGroups,
+  listMenuModifiers,
   listMenuVariants,
   restoreMenuCategory,
   restoreMenuItem,
+  restoreMenuModifier,
+  restoreMenuModifierGroup,
   restoreMenuVariant,
   updateMenuCategory,
   updateMenuItem,
   updateMenuItemAvailability,
+  updateMenuModifier,
+  updateMenuModifierAvailability,
+  updateMenuModifierGroup,
   updateMenuVariant,
 } from "./menu.controller";
 import {
   createMenuCategorySchema,
   createMenuItemSchema,
+  createMenuModifierGroupSchema,
+  createMenuModifierSchema,
   createMenuVariantSchema,
   listMenuCategoriesSchema,
   listMenuItemsSchema,
+  listMenuModifierGroupsSchema,
+  listMenuModifiersSchema,
   listMenuVariantsSchema,
   menuCategoryIdParamSchema,
   menuItemIdParamSchema,
+  menuItemModifierGroupsParamSchema,
+  menuModifierIdParamSchema,
   menuVariantIdParamSchema,
+  menuModifierGroupIdParamSchema,
   restoreMenuCategorySchema,
   restoreMenuItemSchema,
+  restoreMenuModifierGroupSchema,
+  restoreMenuModifierSchema,
   restoreMenuVariantSchema,
   updateMenuCategorySchema,
   updateMenuItemAvailabilitySchema,
   updateMenuItemSchema,
+  updateMenuModifierAvailabilitySchema,
+  updateMenuModifierGroupSchema,
+  updateMenuModifierSchema,
   updateMenuVariantSchema,
 } from "./menu.validation";
 
@@ -84,5 +109,56 @@ router.get("/variants/:id", validate(menuVariantIdParamSchema), getMenuVariantBy
 router.patch("/variants/:id", validate(updateMenuVariantSchema), updateMenuVariant);
 router.delete("/variants/:id", validate(menuVariantIdParamSchema), deleteMenuVariant);
 router.patch("/variants/:id/restore", validate(restoreMenuVariantSchema), restoreMenuVariant);
+
+router.get(
+  "/items/:menuItemId/modifier-groups",
+  validate(listMenuModifierGroupsSchema),
+  listMenuModifierGroups
+);
+router.post(
+  "/items/:menuItemId/modifier-groups",
+  validate(createMenuModifierGroupSchema),
+  createMenuModifierGroup
+);
+router.get(
+  "/modifier-groups/:id",
+  validate(menuModifierGroupIdParamSchema),
+  getMenuModifierGroupById
+);
+router.patch(
+  "/modifier-groups/:id",
+  validate(updateMenuModifierGroupSchema),
+  updateMenuModifierGroup
+);
+router.delete(
+  "/modifier-groups/:id",
+  validate(menuModifierGroupIdParamSchema),
+  deleteMenuModifierGroup
+);
+router.patch(
+  "/modifier-groups/:id/restore",
+  validate(restoreMenuModifierGroupSchema),
+  restoreMenuModifierGroup
+);
+
+router.get(
+  "/modifier-groups/:modifierGroupId/modifiers",
+  validate(listMenuModifiersSchema),
+  listMenuModifiers
+);
+router.post(
+  "/modifier-groups/:modifierGroupId/modifiers",
+  validate(createMenuModifierSchema),
+  createMenuModifier
+);
+router.get("/modifiers/:id", validate(menuModifierIdParamSchema), getMenuModifierById);
+router.patch("/modifiers/:id", validate(updateMenuModifierSchema), updateMenuModifier);
+router.patch(
+  "/modifiers/:id/availability",
+  validate(updateMenuModifierAvailabilitySchema),
+  updateMenuModifierAvailability
+);
+router.delete("/modifiers/:id", validate(menuModifierIdParamSchema), deleteMenuModifier);
+router.patch("/modifiers/:id/restore", validate(restoreMenuModifierSchema), restoreMenuModifier);
 
 export default router;

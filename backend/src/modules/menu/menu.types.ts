@@ -37,6 +37,13 @@ export type SafeMenuVariantMenuItemResponse = {
   deletedAt: Date | null;
 };
 
+export type SafeMenuModifierGroupMenuItemResponse = {
+  id: string;
+  name: string;
+  isAvailable: boolean;
+  deletedAt: Date | null;
+};
+
 export type SafeMenuVariantResponse = {
   id: string;
   menuItemId: string;
@@ -44,6 +51,47 @@ export type SafeMenuVariantResponse = {
   name: string;
   price: string;
   isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type SafeMenuModifierGroupResponse = {
+  id: string;
+  menuItemId: string;
+  menuItem: SafeMenuModifierGroupMenuItemResponse;
+  name: string;
+  isRequired: boolean;
+  minSelect: number;
+  maxSelect: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type SafeMenuModifierModifierGroupResponse = {
+  id: string;
+  name: string;
+  deletedAt: Date | null;
+  menuItem: {
+    id: string;
+    name: string;
+    isAvailable: boolean;
+    deletedAt: Date | null;
+    category: {
+      id: string;
+      name: string;
+      deletedAt: Date | null;
+      isActive: boolean;
+    };
+  };
+};
+
+export type SafeMenuModifierResponse = {
+  id: string;
+  modifierGroupId: string;
+  modifierGroup: SafeMenuModifierModifierGroupResponse;
+  name: string;
+  priceAdjustment: string;
+  isAvailable: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -70,6 +118,16 @@ export type MenuVariantListResponse = {
   pagination: MenuCategoryListMeta;
 };
 
+export type MenuModifierGroupListResponse = {
+  data: SafeMenuModifierGroupResponse[];
+  pagination: MenuCategoryListMeta;
+};
+
+export type MenuModifierListResponse = {
+  data: SafeMenuModifierResponse[];
+  pagination: MenuCategoryListMeta;
+};
+
 export type ListMenuCategoriesInput = {
   page: number;
   limit: number;
@@ -86,6 +144,16 @@ export type ListMenuItemsInput = {
 };
 
 export type ListMenuVariantsInput = {
+  page: number;
+  limit: number;
+};
+
+export type ListMenuModifierGroupsInput = {
+  page: number;
+  limit: number;
+};
+
+export type ListMenuModifiersInput = {
   page: number;
   limit: number;
 };
@@ -117,6 +185,19 @@ export type CreateMenuVariantInput = {
   isDefault?: boolean;
 };
 
+export type CreateMenuModifierGroupInput = {
+  name: string;
+  isRequired?: boolean;
+  minSelect?: number;
+  maxSelect?: number;
+};
+
+export type CreateMenuModifierInput = {
+  name: string;
+  priceAdjustment?: number | string;
+  isAvailable?: boolean;
+};
+
 export type UpdateMenuItemInput = {
   categoryId?: string;
   name?: string;
@@ -129,7 +210,24 @@ export type UpdateMenuVariantInput = {
   isDefault?: boolean;
 };
 
+export type UpdateMenuModifierGroupInput = {
+  name?: string;
+  isRequired?: boolean;
+  minSelect?: number;
+  maxSelect?: number;
+};
+
+export type UpdateMenuModifierInput = {
+  name?: string;
+  priceAdjustment?: number | string;
+  isAvailable?: boolean;
+};
+
 export type UpdateMenuItemAvailabilityInput = {
+  isAvailable: boolean;
+};
+
+export type UpdateMenuModifierAvailabilityInput = {
   isAvailable: boolean;
 };
 
