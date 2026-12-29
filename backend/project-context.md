@@ -240,13 +240,9 @@ CHEF
 Employee constants explicitly include ADMIN and MANAGER; operational roles may exist in DB.
 
 Development seed:
-```text
-Email: admin@restaurantos.com
-Password: Admin@123
-```
-
-Do not invent default credentials for other roles.
-
+- Bootstrap requires SEED_ADMIN_NAME, SEED_ADMIN_EMAIL, and SEED_ADMIN_PASSWORD.
+- Seed runs never hardcode a password or overwrite an existing administrator password.
+- See SECURITY-DEPLOYMENT.md for setup and safe credential-rotation guidance.
 Security:
 - Never trust client role.
 - Never store plaintext passwords.

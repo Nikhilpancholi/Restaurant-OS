@@ -11,4 +11,27 @@ dist/
 coverage
 
 *.log
+*.tmp
+*.temp
+*.tsbuildinfo
+*.dump
+*.dmp
+*.sql.gz
+*.bak
+*.sql.bak
+*_dump.sql
+*-dump.sql
+dump.sql
+backup.sql
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.orig
+*.rej
+*.swp
+*.swo
+check-db.js
+dbcheck.txt
 .DS_Store
