@@ -19,6 +19,20 @@ export const orderStatusSchema = z.enum(ORDER_STATUSES);
 const nonEmptyStringSchema = (fieldName: string) =>
   z.string().trim().min(1, `${fieldName} is required`);
 
+export const listOrdersSchema = z.object({
+  params: optionalStrictObject,
+  body: optionalStrictObject,
+  query: z.object({
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    status: orderStatusSchema.optional(),
+    orderType: orderTypeSchema.optional(),
+    tableId: nonEmptyStringSchema("Table ID").optional(),
+    customerId: nonEmptyStringSchema("Customer ID").optional(),
+    employeeId: nonEmptyStringSchema("Employee ID").optional(),
+  }).strict(),
+}).strict();
+
 export const orderItemInputSchema = z
   .object({
     variantId: nonEmptyStringSchema("Variant ID"),

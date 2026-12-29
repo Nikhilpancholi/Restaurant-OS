@@ -1,16 +1,20 @@
 import type { Request, Response } from "express";
+import type { z } from "zod";
 
 import { AppError } from "../../shared/errors/AppError";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/utils/ApiResponse";
+import { getValidatedData } from "../../middlewares/validate.middleware";
 
-import { EMPLOYEE_MESSAGES, EMPLOYEE_PAGINATION } from "./employee.constants";
+import { EMPLOYEE_MESSAGES } from "./employee.constants";
 import { employeeService } from "./employee.service";
-import type {
-  CreateEmployeeInput,
-  ListEmployeesInput,
-  UpdateEmployeeInput,
-} from "./employee.types";
+import {
+  createEmployeeSchema,
+  employeeIdParamSchema,
+  listEmployeesSchema,
+  statusEmployeeSchema,
+  updateEmployeeSchema,
+} from "./employee.validation";
 
 const getAuthenticatedEmployee = (req: Request) => {
   if (!req.authenticatedEmployee) {
@@ -20,58 +24,12 @@ const getAuthenticatedEmployee = (req: Request) => {
   return req.authenticatedEmployee;
 };
 
-const firstQueryValue = (value: unknown): string | undefined => {
-  if (Array.isArray(value)) {
-    const firstValue = value[0];
-
-    return typeof firstValue === "string" ? firstValue : undefined;
-  }
-
-  return typeof value === "string" ? value : undefined;
-};
-
-const parseBooleanQuery = (value: unknown): boolean | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  if (typeof value === "boolean") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const normalized = value.trim().toLowerCase();
-
-    if (normalized === "true" || normalized === "1") {
-      return true;
-    }
-
-    if (normalized === "false" || normalized === "0") {
-      return false;
-    }
-  }
-
-  return undefined;
-};
-
-const parseListEmployeesQuery = (query: Request["query"]): ListEmployeesInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : EMPLOYEE_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : EMPLOYEE_PAGINATION.DEFAULT_LIMIT,
-    search: firstQueryValue(query.search)?.trim(),
-    roleId: firstQueryValue(query.roleId)?.trim(),
-    isActive: parseBooleanQuery(query.isActive),
-  };
-};
-
 export const listEmployees = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
+  const { query } = getValidatedData<z.output<typeof listEmployeesSchema>>(res);
   const result = await employeeService.listEmployees(
     actor,
-    parseListEmployeesQuery(req.query)
+    query,
   );
 
   res.status(200).json(new ApiResponse(EMPLOYEE_MESSAGES.listSuccess, result));
@@ -79,11 +37,9 @@ export const listEmployees = asyncHandler(async (req: Request, res: Response) =>
 
 export const getEmployeeById = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const employeeId = firstQueryValue(req.params.id);
-
-  if (!employeeId) {
-    throw new AppError("Employee ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof employeeIdParamSchema>>(res);
+  const employeeId = params.id;
 
   const employee = await employeeService.getEmployeeById(actor, employeeId);
 
@@ -96,7 +52,8 @@ export const getEmployeeById = asyncHandler(async (req: Request, res: Response) 
 
 export const createEmployee = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as CreateEmployeeInput;
+  const { body: payload } =
+    getValidatedData<z.output<typeof createEmployeeSchema>>(res);
   const employee = await employeeService.createEmployee(actor, payload);
 
   res.status(201).json(
@@ -108,12 +65,9 @@ export const createEmployee = asyncHandler(async (req: Request, res: Response) =
 
 export const updateEmployee = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateEmployeeInput;
-  const employeeId = firstQueryValue(req.params.id);
-
-  if (!employeeId) {
-    throw new AppError("Employee ID is required", 400);
-  }
+  const { params, body: payload } =
+    getValidatedData<z.output<typeof updateEmployeeSchema>>(res);
+  const employeeId = params.id;
 
   const employee = await employeeService.updateEmployee(actor, employeeId, payload);
 
@@ -127,15 +81,10 @@ export const updateEmployee = asyncHandler(async (req: Request, res: Response) =
 export const updateEmployeeStatus = asyncHandler(
   async (req: Request, res: Response) => {
     const actor = getAuthenticatedEmployee(req);
-    const employeeId = firstQueryValue(req.params.id);
-
-    if (!employeeId) {
-      throw new AppError("Employee ID is required", 400);
-    }
-
-    const { isActive } = req.body as {
-      isActive: boolean;
-    };
+    const { params, body } =
+      getValidatedData<z.output<typeof statusEmployeeSchema>>(res);
+    const employeeId = params.id;
+    const { isActive } = body;
 
     const employee = await employeeService.updateEmployeeStatus(
       actor,

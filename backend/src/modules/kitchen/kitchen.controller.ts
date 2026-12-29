@@ -1,54 +1,43 @@
 import type { Request, Response } from "express";
+import type { z } from "zod";
 
 import { AppError } from "../../shared/errors/AppError";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/utils/ApiResponse";
+import { getValidatedData } from "../../middlewares/validate.middleware";
 import { kitchenService } from "./kitchen.service";
-import type { KitchenTicketItemStatus, KitchenTicketStatus, ListKitchenTicketsInput } from "./kitchen.types";
+import {
+  kitchenTicketIdSchema,
+  listKitchenTicketsSchema,
+  updateKitchenTicketItemStatusSchema,
+  updateKitchenTicketStatusSchema,
+} from "./kitchen.validation";
 
 const actor = (req: Request) => {
   if (!req.authenticatedEmployee) throw new AppError("Unauthorized", 401);
   return req.authenticatedEmployee;
 };
 
-const id = (value: string | string[] | undefined, name: string) => {
-  const result = Array.isArray(value) ? value[0] : value;
-  if (!result?.trim()) throw new AppError(`${name} is required`, 400);
-  return result;
-};
-
-const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-
-export const listKitchenTickets = asyncHandler(async (req: Request, res: Response) => {
-  const result = await kitchenService.listTickets(actor(req), parseKitchenQuery(req.query));
-  res.status(200).json(new ApiResponse("Kitchen tickets fetched successfully", result));
+export const listKitchenTickets = asyncHandler(async (_req: Request, res: Response) => {
+  const { query } = getValidatedData<z.output<typeof listKitchenTicketsSchema>>(res, ["query"]);
+  const ticketResult = await kitchenService.listTickets(actor(_req), query);
+  res.status(200).json(new ApiResponse("Kitchen tickets fetched successfully", ticketResult));
 });
 
-export const getKitchenTicketById = asyncHandler(async (req: Request, res: Response) => {
-  const ticket = await kitchenService.getTicket(actor(req), id(req.params.id, "Ticket ID"));
+export const getKitchenTicketById = asyncHandler(async (_req: Request, res: Response) => {
+  const { params } = getValidatedData<z.output<typeof kitchenTicketIdSchema>>(res, ["params"]);
+  const ticket = await kitchenService.getTicket(actor(_req), params.id);
   res.status(200).json(new ApiResponse("Kitchen ticket fetched successfully", { ticket }));
 });
 
-export const updateKitchenTicketStatus = asyncHandler(async (req: Request, res: Response) => {
-  const ticket = await kitchenService.updateTicketStatus(
-    actor(req), id(req.params.id, "Ticket ID"), (req.body as { status: KitchenTicketStatus }).status
-  );
+export const updateKitchenTicketStatus = asyncHandler(async (_req: Request, res: Response) => {
+  const { params, body } = getValidatedData<z.output<typeof updateKitchenTicketStatusSchema>>(res, ["params", "body"]);
+  const ticket = await kitchenService.updateTicketStatus(actor(_req), params.id, body.status);
   res.status(200).json(new ApiResponse("Kitchen ticket status updated successfully", { ticket }));
 });
 
-export const updateKitchenTicketItemStatus = asyncHandler(async (req: Request, res: Response) => {
-  const ticket = await kitchenService.updateItemStatus(
-    actor(req), id(req.params.id, "Ticket ID"), id(req.params.itemId, "Item ID"),
-    (req.body as { status: KitchenTicketItemStatus }).status
-  );
+export const updateKitchenTicketItemStatus = asyncHandler(async (_req: Request, res: Response) => {
+  const { params, body } = getValidatedData<z.output<typeof updateKitchenTicketItemStatusSchema>>(res, ["params", "body"]);
+  const ticket = await kitchenService.updateItemStatus(actor(_req), params.id, params.itemId, body.status);
   res.status(200).json(new ApiResponse("Kitchen ticket item status updated successfully", { ticket }));
-});
-
-export const parseKitchenQuery = (query: Request["query"]): ListKitchenTicketsInput => ({
-  page: first(query.page) === undefined ? undefined : Number(first(query.page)),
-  limit: first(query.limit) === undefined ? undefined : Number(first(query.limit)),
-  status: first(query.status) as ListKitchenTicketsInput["status"],
-  orderType: first(query.orderType) as ListKitchenTicketsInput["orderType"],
-  tableId: first(query.tableId) as string | undefined,
-  ticketId: first(query.ticketId) as string | undefined,
 });

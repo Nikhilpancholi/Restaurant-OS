@@ -14,6 +14,7 @@ import {
 } from "./order.controller";
 import {
   createOrderSchema,
+  listOrdersSchema,
   orderIdParamSchema,
   restoreOrderSchema,
   updateOrderSchema,
@@ -24,7 +25,7 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get("/", listOrders);
+router.get("/", validate(listOrdersSchema), listOrders);
 router.get("/:id", validate(orderIdParamSchema), getOrderById);
 router.post("/", validate(createOrderSchema), createOrder);
 router.patch("/:id", validate(updateOrderSchema), updateOrder);

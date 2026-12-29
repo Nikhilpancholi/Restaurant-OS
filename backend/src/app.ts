@@ -8,32 +8,30 @@ import routes from "./routes";
 import { notFoundHandler } from "./middlewares/notFound.middleware";
 import { errorHandler } from "./middlewares/error.middleware";
 import { env } from "./config";
+import { configuredOrigins, isAllowedOrigin } from "./config/origins";
+import { AppError } from "./shared/errors/AppError";
 
 const app = express();
 
-const configuredOrigins = env.CORS_ALLOWED_ORIGINS
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+app.set("trust proxy", false);
 
 if (env.NODE_ENV === "production" && configuredOrigins.length === 0) {
   throw new Error("CORS_ALLOWED_ORIGINS must be configured in production");
 }
 
-const isDevelopmentOrigin = (origin: string) =>
-  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || isAllowedOrigin(origin)) {
+        callback(null, true);
+        return;
+      }
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || configuredOrigins.includes(origin) || (env.NODE_ENV !== "production" && isDevelopmentOrigin(origin))) {
-      callback(null, true);
-      return;
-    }
-
-    callback(new Error("Origin is not allowed by CORS"));
-  },
-  credentials: true,
-}));
+      callback(new AppError("Origin is not allowed by CORS", 403));
+    },
+    credentials: true,
+  }),
+);
 
 app.use(helmet());
 app.use(compression());
@@ -52,7 +50,6 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
-
 
 /*
 Request

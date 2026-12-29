@@ -2,7 +2,6 @@ import { Router } from "express";
 
 import { prisma } from "../config/prisma";
 import { asyncHandler } from "../shared/utils/asyncHandler";
-import { AppError } from "../shared/errors/AppError";
 import { ApiResponse } from "../shared/utils/ApiResponse";
 
 import authRoutes from "../modules/auth/auth.routes";
@@ -26,9 +25,9 @@ router.get(
       new ApiResponse("Restaurant OS API is running 🚀", {
         database: "Connected",
         timestamp: new Date().toISOString(),
-      })
+      }),
     );
-  })
+  }),
 );
 
 router.use("/auth", authRoutes);
@@ -40,12 +39,5 @@ router.use("/orders", orderRoutes);
 router.use("/kitchen", kitchenRoutes);
 router.use("/inventory", inventoryRoutes);
 router.use("/billing", billingRoutes);
-
-router.get(
-  "/test-error",
-  asyncHandler(async () => {
-    throw new AppError("Async handler is working", 400);
-  })
-);
 
 export default router;

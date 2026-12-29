@@ -1,0 +1,17 @@
+Object.assign(process.env, {
+  NODE_ENV: "production",
+  PORT: "5001",
+  CORS_ALLOWED_ORIGINS: "",
+  TRUSTED_PROXY_CIDRS: "",
+  DATABASE_URL: "mysql://error-test:error-test@127.0.0.1:3306/error_test",
+  DB_HOST: "127.0.0.1",
+  DB_PORT: "3306",
+  DB_USER: "error-test",
+  DB_PASSWORD: "error-test",
+  DB_NAME: "error_test",
+  JWT_ACCESS_SECRET: "error-test-access-secret-000000000000",
+  JWT_REFRESH_SECRET: "error-test-refresh-secret-000000000000",
+  JWT_ACCESS_EXPIRES_IN: "15m",
+  JWT_REFRESH_EXPIRES_IN: "7d",
+  BCRYPT_SALT_ROUNDS: "10",
+});

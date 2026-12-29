@@ -1,17 +1,20 @@
 import type { Request, Response } from "express";
+import type { z } from "zod";
 
 import { AppError } from "../../shared/errors/AppError";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/utils/ApiResponse";
+import { getValidatedData } from "../../middlewares/validate.middleware";
 
-import { DINING_TABLE_MESSAGES, DINING_TABLE_PAGINATION } from "./dining-table.constants";
+import { DINING_TABLE_MESSAGES } from "./dining-table.constants";
 import { diningTableService } from "./dining-table.service";
-import type {
-  CreateDiningTableInput,
-  ListDiningTablesInput,
-  UpdateDiningTableInput,
-  UpdateDiningTableStatusInput,
-} from "./dining-table.types";
+import {
+  createDiningTableSchema,
+  diningTableIdParamSchema,
+  listDiningTablesSchema,
+  updateDiningTableSchema,
+  updateDiningTableStatusSchema,
+} from "./dining-table.validation";
 
 const getAuthenticatedEmployee = (req: Request) => {
   if (!req.authenticatedEmployee) {
@@ -21,36 +24,13 @@ const getAuthenticatedEmployee = (req: Request) => {
   return req.authenticatedEmployee;
 };
 
-const firstQueryValue = (value: unknown): string | undefined => {
-  if (Array.isArray(value)) {
-    const firstValue = value[0];
-
-    return typeof firstValue === "string" ? firstValue : undefined;
-  }
-
-  return typeof value === "string" ? value : undefined;
-};
-
-const parseListDiningTablesQuery = (
-  query: Request["query"]
-): ListDiningTablesInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : DINING_TABLE_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : DINING_TABLE_PAGINATION.DEFAULT_LIMIT,
-    search: firstQueryValue(query.search)?.trim(),
-    status: firstQueryValue(query.status) as ListDiningTablesInput["status"],
-    floor: firstQueryValue(query.floor)?.trim(),
-  };
-};
-
 export const listDiningTables = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
+  const { query } =
+    getValidatedData<z.output<typeof listDiningTablesSchema>>(res);
   const result = await diningTableService.listDiningTables(
     actor,
-    parseListDiningTablesQuery(req.query)
+    query,
   );
 
   res.status(200).json(new ApiResponse(DINING_TABLE_MESSAGES.listSuccess, result));
@@ -58,11 +38,9 @@ export const listDiningTables = asyncHandler(async (req: Request, res: Response)
 
 export const getDiningTableById = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const tableId = firstQueryValue(req.params.id);
-
-  if (!tableId) {
-    throw new AppError("Dining table ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof diningTableIdParamSchema>>(res);
+  const tableId = params.id;
 
   const table = await diningTableService.getDiningTableById(actor, tableId);
 
@@ -75,7 +53,8 @@ export const getDiningTableById = asyncHandler(async (req: Request, res: Respons
 
 export const createDiningTable = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as CreateDiningTableInput;
+  const { body: payload } =
+    getValidatedData<z.output<typeof createDiningTableSchema>>(res);
   const table = await diningTableService.createDiningTable(actor, payload);
 
   res.status(201).json(
@@ -87,12 +66,9 @@ export const createDiningTable = asyncHandler(async (req: Request, res: Response
 
 export const updateDiningTable = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateDiningTableInput;
-  const tableId = firstQueryValue(req.params.id);
-
-  if (!tableId) {
-    throw new AppError("Dining table ID is required", 400);
-  }
+  const { params, body: payload } =
+    getValidatedData<z.output<typeof updateDiningTableSchema>>(res);
+  const tableId = params.id;
 
   const table = await diningTableService.updateDiningTable(actor, tableId, payload);
 
@@ -106,12 +82,9 @@ export const updateDiningTable = asyncHandler(async (req: Request, res: Response
 export const updateDiningTableStatus = asyncHandler(
   async (req: Request, res: Response) => {
     const actor = getAuthenticatedEmployee(req);
-    const payload = req.body as UpdateDiningTableStatusInput;
-    const tableId = firstQueryValue(req.params.id);
-
-    if (!tableId) {
-      throw new AppError("Dining table ID is required", 400);
-    }
+    const { params, body: payload } =
+      getValidatedData<z.output<typeof updateDiningTableStatusSchema>>(res);
+    const tableId = params.id;
 
     const table = await diningTableService.updateDiningTableStatus(
       actor,
@@ -129,11 +102,9 @@ export const updateDiningTableStatus = asyncHandler(
 
 export const deleteDiningTable = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const tableId = firstQueryValue(req.params.id);
-
-  if (!tableId) {
-    throw new AppError("Dining table ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof diningTableIdParamSchema>>(res);
+  const tableId = params.id;
 
   await diningTableService.deleteDiningTable(actor, tableId);
 
@@ -146,11 +117,9 @@ export const deleteDiningTable = asyncHandler(async (req: Request, res: Response
 
 export const restoreDiningTable = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const tableId = firstQueryValue(req.params.id);
-
-  if (!tableId) {
-    throw new AppError("Dining table ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof diningTableIdParamSchema>>(res);
+  const tableId = params.id;
 
   const table = await diningTableService.restoreDiningTable(actor, tableId);
 

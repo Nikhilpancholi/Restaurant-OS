@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../../config";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors/AppError";
+import { durationSecondsToMilliseconds } from "../../shared/utils/duration";
 
 import {
   AUTH_FAILURE_MESSAGE,
@@ -33,51 +34,64 @@ const toSafeEmployee = (employee: EmployeeWithRole): SafeEmployee => ({
   },
 });
 
-const parseDurationToMs = (duration: string): number | null => {
-  const trimmed = duration.trim();
+const getCookieBaseOptions = () => {
+  const sameSite =
+    env.AUTH_COOKIE_SAME_SITE ??
+    (env.NODE_ENV === "production" ? "none" : "lax");
 
-  if (/^\d+$/.test(trimmed)) {
-    return Number(trimmed) * 1000;
-  }
-
-  const match = trimmed.match(/^(\d+)(ms|s|m|h|d|w)$/i);
-
-  if (!match) {
-    return null;
-  }
-
-  const value = Number(match[1]);
-  const unit = match[2].toLowerCase();
-
-  const multipliers: Record<string, number> = {
-    ms: 1,
-    s: 1000,
-    m: 60 * 1000,
-    h: 60 * 60 * 1000,
-    d: 24 * 60 * 60 * 1000,
-    w: 7 * 24 * 60 * 60 * 1000,
-  };
-
-  return value * multipliers[unit];
+  return {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production" || sameSite === "none",
+    sameSite,
+    path: AUTH_COOKIE_PATH,
+  } as const;
 };
 
-const getRefreshTokenMaxAge = () =>
-  parseDurationToMs(env.JWT_REFRESH_EXPIRES_IN) ?? undefined;
+const getJwtExpirationDate = (token: string): Date => {
+  let decoded: jwt.JwtPayload | string;
+  try {
+    decoded = jwt.verify(token, env.JWT_REFRESH_SECRET);
+  } catch {
+    throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 500);
+  }
+  if (
+    typeof decoded !== "object" ||
+    decoded === null ||
+    typeof decoded.exp !== "number" ||
+    !Number.isFinite(decoded.exp)
+  ) {
+    throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 500);
+  }
 
-const getCookieOptions = () => ({
-  httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: (env.AUTH_COOKIE_SAME_SITE ?? (env.NODE_ENV === "production" ? "none" : "lax")) as "lax" | "strict" | "none",
-  path: AUTH_COOKIE_PATH,
-  maxAge: getRefreshTokenMaxAge(),
-});
+  const expiresAt = new Date(decoded.exp * 1000);
+  if (Number.isNaN(expiresAt.getTime())) {
+    throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 500);
+  }
+  return expiresAt;
+};
 
-const getClearCookieOptions = () => ({
-  httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: (env.AUTH_COOKIE_SAME_SITE ?? (env.NODE_ENV === "production" ? "none" : "lax")) as "lax" | "strict" | "none",
-  path: AUTH_COOKIE_PATH,
-});
+const getCookieOptions = (refreshToken: string) => {
+  if (!refreshToken) {
+    throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 500);
+  }
+
+  const expiresAt = getJwtExpirationDate(refreshToken);
+  const remainingLifetime = expiresAt.getTime() - Date.now();
+  if (remainingLifetime <= 0) {
+    throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 500);
+  }
+  const maxAge = Math.min(
+    durationSecondsToMilliseconds(env.JWT_REFRESH_EXPIRES_SECONDS),
+    remainingLifetime,
+  );
+
+  return {
+    ...getCookieBaseOptions(),
+    maxAge,
+  };
+};
+
+const getClearCookieOptions = () => getCookieBaseOptions();
 
 const hashToken = (token: string) =>
   crypto.createHash("sha256").update(token).digest("hex");
@@ -85,7 +99,7 @@ const hashToken = (token: string) =>
 const signToken = (
   payload: AuthTokenPayload,
   secret: jwt.Secret,
-  expiresIn: jwt.SignOptions["expiresIn"]
+  expiresIn: jwt.SignOptions["expiresIn"],
 ) =>
   jwt.sign(payload, secret, {
     expiresIn,
@@ -101,12 +115,12 @@ const buildSessionTokens = (employee: EmployeeWithRole): SessionTokens => {
     accessToken: signToken(
       payload,
       env.JWT_ACCESS_SECRET,
-      env.JWT_ACCESS_EXPIRES_IN as jwt.SignOptions["expiresIn"]
+        env.JWT_ACCESS_EXPIRES_SECONDS,
     ),
     refreshToken: signToken(
       payload,
       env.JWT_REFRESH_SECRET,
-      env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions["expiresIn"]
+        env.JWT_REFRESH_EXPIRES_SECONDS,
     ),
   };
 };
@@ -124,7 +138,7 @@ const ensureValidRefreshRecord = (
     id: string;
     expiresAt: Date;
     revokedAt: Date | null;
-  } | null
+  } | null,
 ) => {
   if (!refreshToken) {
     throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 401);
@@ -153,7 +167,10 @@ const assertRefreshPayload = (value: unknown): AuthTokenPayload => {
 
   const payload = value as Record<string, unknown>;
 
-  if (typeof payload.employeeId !== "string" || typeof payload.role !== "string") {
+  if (
+    typeof payload.employeeId !== "string" ||
+    typeof payload.role !== "string"
+  ) {
     throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 401);
   }
 
@@ -191,8 +208,8 @@ export const authService = {
 
     const session = issueSession(employee);
     const refreshTokenHash = hashToken(session.tokens.refreshToken);
-    const refreshTokenExpiresAt = new Date(
-      Date.now() + (getRefreshTokenMaxAge() ?? 0)
+    const refreshTokenExpiresAt = getJwtExpirationDate(
+      session.tokens.refreshToken,
     );
 
     await authRepository.createRefreshToken(prisma, {
@@ -209,23 +226,39 @@ export const authService = {
       throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 401);
     }
 
-    const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET);
-    const payload = assertRefreshPayload(decoded);
+    let payload: AuthTokenPayload;
+    try {
+      const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET);
+      payload = assertRefreshPayload(decoded);
+    } catch (error) {
+      if (
+        error instanceof jwt.TokenExpiredError ||
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.NotBeforeError ||
+        error instanceof AppError
+      ) {
+        throw new AppError(AUTH_TOKEN_MISSING_MESSAGE, 401);
+      }
+      throw error;
+    }
     const refreshTokenHash = hashToken(refreshToken);
 
     return prisma.$transaction(async (transaction) => {
       const existingToken = ensureValidRefreshRecord(
-        await authRepository.findRefreshTokenByHash(transaction, refreshTokenHash)
+        await authRepository.findRefreshTokenByHash(
+          transaction,
+          refreshTokenHash,
+        ),
       );
 
       const employee = ensureActiveEmployee(
-        await authRepository.findEmployeeById(transaction, payload.employeeId)
+        await authRepository.findEmployeeById(transaction, payload.employeeId),
       );
 
       const session = issueSession(employee);
       const nextRefreshTokenHash = hashToken(session.tokens.refreshToken);
-      const nextRefreshTokenExpiresAt = new Date(
-        Date.now() + (getRefreshTokenMaxAge() ?? 0)
+      const nextRefreshTokenExpiresAt = getJwtExpirationDate(
+        session.tokens.refreshToken,
       );
 
       await authRepository.createRefreshToken(transaction, {
@@ -250,7 +283,7 @@ export const authService = {
     const refreshTokenHash = hashToken(refreshToken);
     const existingToken = await authRepository.findRefreshTokenByHash(
       prisma,
-      refreshTokenHash
+      refreshTokenHash,
     );
 
     if (existingToken && !existingToken.revokedAt) {

@@ -3,7 +3,7 @@ import type { ErrorRequestHandler } from "express";
 import { requireAuth } from "../../middlewares/auth.middleware";
 import { validate } from "../../middlewares/validate.middleware";
 import { AppError } from "../../shared/errors/AppError";
-import { logger } from "../../config/logger";
+import { getSafeErrorMetadata, logger } from "../../config/logger";
 import * as c from "./billing.controller";
 import * as v from "./billing.validation";
 
@@ -11,7 +11,11 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/", validate(v.invoiceListSchema), c.listInvoices);
-router.get("/order/:orderId", validate(v.invoiceByOrderIdSchema), c.getInvoiceByOrderId);
+router.get(
+  "/order/:orderId",
+  validate(v.invoiceByOrderIdSchema),
+  c.getInvoiceByOrderId,
+);
 router.get("/:id", validate(v.invoiceIdSchema), c.getInvoice);
 router.get("/:id/summary", validate(v.invoiceIdSchema), c.getInvoiceSummary);
 router.get("/:id/payments", validate(v.invoiceIdSchema), c.getPaymentHistory);
@@ -30,7 +34,14 @@ const billingErrorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
-  logger.error({ err: error, method: req.method, path: req.originalUrl }, "Billing request failed");
+  logger.error(
+    {
+      error: getSafeErrorMetadata(error),
+      method: req.method,
+      path: req.path,
+    },
+    "Billing request failed",
+  );
   res.status(500).json({ success: false, message: "Internal server error" });
 };
 

@@ -76,23 +76,31 @@ export const requireAuth = async (
     return next(new AppError(AUTH_FAILURE_MESSAGE, 401));
   }
 
+  let payload: AuthTokenPayload;
   try {
     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
-    const payload = assertAccessPayload(decoded);
-
-    const employee = await authRepository.findEmployeeById(
-      prisma,
-      payload.employeeId
-    );
-
-    if (!employee || !employee.isActive) {
-      throw new AppError(AUTH_FAILURE_MESSAGE, 401);
+    payload = assertAccessPayload(decoded);
+  } catch (error) {
+    if (
+      error instanceof jwt.TokenExpiredError ||
+      error instanceof jwt.JsonWebTokenError ||
+      error instanceof jwt.NotBeforeError ||
+      error instanceof AppError
+    ) {
+      return next(new AppError(AUTH_FAILURE_MESSAGE, 401));
     }
+    return next(error);
+  }
 
-    req.authenticatedEmployee = toSafeEmployee(employee);
+  const employee = await authRepository.findEmployeeById(
+    prisma,
+    payload.employeeId,
+  );
 
-    return next();
-  } catch {
+  if (!employee || !employee.isActive) {
     return next(new AppError(AUTH_FAILURE_MESSAGE, 401));
   }
+
+  req.authenticatedEmployee = toSafeEmployee(employee);
+  return next();
 };

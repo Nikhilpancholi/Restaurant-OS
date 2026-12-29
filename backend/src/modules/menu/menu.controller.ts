@@ -1,567 +1,180 @@
 import type { Request, Response } from "express";
+import type { z } from "zod";
 
 import { AppError } from "../../shared/errors/AppError";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/utils/ApiResponse";
-
-import { MENU_MESSAGES, MENU_PAGINATION } from "./menu.constants";
+import { getValidatedData } from "../../middlewares/validate.middleware";
+import { MENU_MESSAGES } from "./menu.constants";
 import { menuService } from "./menu.service";
-import type {
-  CreateMenuCategoryInput,
-  CreateMenuItemInput,
-  CreateMenuModifierGroupInput,
-  CreateMenuModifierInput,
-  CreateMenuVariantInput,
-  ListMenuCategoriesInput,
-  ListMenuItemsInput,
-  ListMenuModifierGroupsInput,
-  ListMenuModifiersInput,
-  ListMenuVariantsInput,
-  UpdateMenuCategoryInput,
-  UpdateMenuItemAvailabilityInput,
-  UpdateMenuItemInput,
-  UpdateMenuModifierAvailabilityInput,
-  UpdateMenuModifierGroupInput,
-  UpdateMenuModifierInput,
-  UpdateMenuVariantInput,
-} from "./menu.types";
+import * as v from "./menu.validation";
 
 const getAuthenticatedEmployee = (req: Request) => {
-  if (!req.authenticatedEmployee) {
-    throw new AppError("Unauthorized", 401);
-  }
-
+  if (!req.authenticatedEmployee) throw new AppError("Unauthorized", 401);
   return req.authenticatedEmployee;
 };
 
-const firstQueryValue = (value: unknown): string | undefined => {
-  if (Array.isArray(value)) {
-    const firstValue = value[0];
-
-    return typeof firstValue === "string" ? firstValue : undefined;
-  }
-
-  return typeof value === "string" ? value : undefined;
-};
-
-const parseBooleanQuery = (value: unknown): boolean | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
-
-  if (typeof value === "boolean") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const normalized = value.trim().toLowerCase();
-
-    if (normalized === "true" || normalized === "1") {
-      return true;
-    }
-
-    if (normalized === "false" || normalized === "0") {
-      return false;
-    }
-  }
-
-  return undefined;
-};
-
-const parseListMenuCategoriesQuery = (
-  query: Request["query"]
-): ListMenuCategoriesInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
-    search: firstQueryValue(query.search)?.trim(),
-    isActive: parseBooleanQuery(query.isActive),
-  };
-};
-
-const parseListMenuItemsQuery = (query: Request["query"]): ListMenuItemsInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
-    search: firstQueryValue(query.search)?.trim(),
-    categoryId: firstQueryValue(query.categoryId)?.trim(),
-    isAvailable: parseBooleanQuery(query.isAvailable),
-  };
-};
-
-const parseListMenuVariantsQuery = (query: Request["query"]): ListMenuVariantsInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
-  };
-};
-
-const parseListMenuModifierGroupsQuery = (
-  query: Request["query"]
-): ListMenuModifierGroupsInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
-  };
-};
-
-const parseListMenuModifiersQuery = (query: Request["query"]): ListMenuModifiersInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : MENU_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : MENU_PAGINATION.DEFAULT_LIMIT,
-  };
-};
-
-const parseIdParam = (value: unknown, message: string) => {
-  const id = firstQueryValue(value);
-
-  if (!id) {
-    throw new AppError(message, 400);
-  }
-
-  return id;
-};
-
-const parseMenuItemIdParam = (value: unknown, message: string) => {
-  const menuItemId = firstQueryValue(value);
-
-  if (!menuItemId) {
-    throw new AppError(message, 400);
-  }
-
-  return menuItemId;
-};
-
 export const listMenuCategories = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const result = await menuService.listMenuCategories(
-    actor,
-    parseListMenuCategoriesQuery(req.query)
-  );
-
+  const { query } = getValidatedData<z.output<typeof v.listMenuCategoriesSchema>>(res, ["query"]);
+  const result = await menuService.listMenuCategories(getAuthenticatedEmployee(req), query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.categoriesListSuccess, result));
 });
-
 export const getMenuCategoryById = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const categoryId = parseIdParam(req.params.id, "Menu category ID is required");
-
-  const category = await menuService.getMenuCategoryById(actor, categoryId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.categoryGetSuccess, {
-      category,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuCategoryIdParamSchema>>(res, ["params"]);
+  const category = await menuService.getMenuCategoryById(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.categoryGetSuccess, { category }));
 });
-
 export const createMenuCategory = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as CreateMenuCategoryInput;
-  const category = await menuService.createMenuCategory(actor, payload);
-
-  res.status(201).json(
-    new ApiResponse(MENU_MESSAGES.categoryCreateSuccess, {
-      category,
-    })
-  );
+  const { body } = getValidatedData<z.output<typeof v.createMenuCategorySchema>>(res, ["body"]);
+  const category = await menuService.createMenuCategory(getAuthenticatedEmployee(req), body);
+  res.status(201).json(new ApiResponse(MENU_MESSAGES.categoryCreateSuccess, { category }));
 });
-
 export const updateMenuCategory = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateMenuCategoryInput;
-  const categoryId = parseIdParam(req.params.id, "Menu category ID is required");
-
-  const category = await menuService.updateMenuCategory(actor, categoryId, payload);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.categoryUpdateSuccess, {
-      category,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuCategorySchema>>(res, ["params", "body"]);
+  const category = await menuService.updateMenuCategory(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.categoryUpdateSuccess, { category }));
 });
-
 export const deleteMenuCategory = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const categoryId = parseIdParam(req.params.id, "Menu category ID is required");
-
-  await menuService.deleteMenuCategory(actor, categoryId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.categoryDeleteSuccess, {
-      deleted: true,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuCategoryIdParamSchema>>(res, ["params"]);
+  await menuService.deleteMenuCategory(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.categoryDeleteSuccess, { deleted: true }));
 });
-
 export const restoreMenuCategory = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const categoryId = parseIdParam(req.params.id, "Menu category ID is required");
-
-  const category = await menuService.restoreMenuCategory(actor, categoryId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.categoryRestoreSuccess, {
-      category,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.restoreMenuCategorySchema>>(res, ["params"]);
+  const category = await menuService.restoreMenuCategory(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.categoryRestoreSuccess, { category }));
 });
 
 export const listMenuItems = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const result = await menuService.listMenuItems(actor, parseListMenuItemsQuery(req.query));
-
+  const { query } = getValidatedData<z.output<typeof v.listMenuItemsSchema>>(res, ["query"]);
+  const result = await menuService.listMenuItems(getAuthenticatedEmployee(req), query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.itemsListSuccess, result));
 });
-
 export const getMenuItemById = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const itemId = parseIdParam(req.params.id, "Menu item ID is required");
-
-  const item = await menuService.getMenuItemById(actor, itemId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.itemGetSuccess, {
-      item,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuItemIdParamSchema>>(res, ["params"]);
+  const item = await menuService.getMenuItemById(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemGetSuccess, { item }));
 });
-
 export const createMenuItem = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as CreateMenuItemInput;
-  const item = await menuService.createMenuItem(actor, payload);
-
-  res.status(201).json(
-    new ApiResponse(MENU_MESSAGES.itemCreateSuccess, {
-      item,
-    })
-  );
+  const { body } = getValidatedData<z.output<typeof v.createMenuItemSchema>>(res, ["body"]);
+  const item = await menuService.createMenuItem(getAuthenticatedEmployee(req), body);
+  res.status(201).json(new ApiResponse(MENU_MESSAGES.itemCreateSuccess, { item }));
 });
-
 export const updateMenuItem = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateMenuItemInput;
-  const itemId = parseIdParam(req.params.id, "Menu item ID is required");
-
-  const item = await menuService.updateMenuItem(actor, itemId, payload);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.itemUpdateSuccess, {
-      item,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuItemSchema>>(res, ["params", "body"]);
+  const item = await menuService.updateMenuItem(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemUpdateSuccess, { item }));
 });
-
-export const updateMenuItemAvailability = asyncHandler(
-  async (req: Request, res: Response) => {
-    const actor = getAuthenticatedEmployee(req);
-    const payload = req.body as UpdateMenuItemAvailabilityInput;
-    const itemId = parseIdParam(req.params.id, "Menu item ID is required");
-
-    const item = await menuService.updateMenuItemAvailability(actor, itemId, payload);
-
-    res.status(200).json(
-      new ApiResponse(MENU_MESSAGES.itemAvailabilitySuccess, {
-        item,
-      })
-    );
-  }
-);
-
+export const updateMenuItemAvailability = asyncHandler(async (req: Request, res: Response) => {
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuItemAvailabilitySchema>>(res, ["params", "body"]);
+  const item = await menuService.updateMenuItemAvailability(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemAvailabilitySuccess, { item }));
+});
 export const deleteMenuItem = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const itemId = parseIdParam(req.params.id, "Menu item ID is required");
-
-  await menuService.deleteMenuItem(actor, itemId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.itemDeleteSuccess, {
-      deleted: true,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuItemIdParamSchema>>(res, ["params"]);
+  await menuService.deleteMenuItem(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemDeleteSuccess, { deleted: true }));
 });
-
 export const restoreMenuItem = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const itemId = parseIdParam(req.params.id, "Menu item ID is required");
-
-  const item = await menuService.restoreMenuItem(actor, itemId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.itemRestoreSuccess, {
-      item,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.restoreMenuItemSchema>>(res, ["params"]);
+  const item = await menuService.restoreMenuItem(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemRestoreSuccess, { item }));
 });
 
 export const listMenuVariants = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
-  const result = await menuService.listMenuVariants(
-    actor,
-    menuItemId,
-    parseListMenuVariantsQuery(req.query)
-  );
-
+  const { params, query } = getValidatedData<z.output<typeof v.listMenuVariantsSchema>>(res, ["params", "query"]);
+  const result = await menuService.listMenuVariants(getAuthenticatedEmployee(req), params.menuItemId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.variantsListSuccess, result));
 });
-
 export const getMenuVariantById = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
-
-  const variant = await menuService.getMenuVariantById(actor, variantId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.variantGetSuccess, {
-      variant,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuVariantIdParamSchema>>(res, ["params"]);
+  const variant = await menuService.getMenuVariantById(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantGetSuccess, { variant }));
 });
-
 export const createMenuVariant = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
-  const payload = req.body as CreateMenuVariantInput;
-  const variant = await menuService.createMenuVariant(actor, menuItemId, payload);
-
-  res.status(201).json(
-    new ApiResponse(MENU_MESSAGES.variantCreateSuccess, {
-      variant,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.createMenuVariantSchema>>(res, ["params", "body"]);
+  const variant = await menuService.createMenuVariant(getAuthenticatedEmployee(req), params.menuItemId, body);
+  res.status(201).json(new ApiResponse(MENU_MESSAGES.variantCreateSuccess, { variant }));
 });
-
 export const updateMenuVariant = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateMenuVariantInput;
-  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
-
-  const variant = await menuService.updateMenuVariant(actor, variantId, payload);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.variantUpdateSuccess, {
-      variant,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuVariantSchema>>(res, ["params", "body"]);
+  const variant = await menuService.updateMenuVariant(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantUpdateSuccess, { variant }));
 });
-
 export const deleteMenuVariant = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
-
-  await menuService.deleteMenuVariant(actor, variantId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.variantDeleteSuccess, {
-      deleted: true,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuVariantIdParamSchema>>(res, ["params"]);
+  await menuService.deleteMenuVariant(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantDeleteSuccess, { deleted: true }));
 });
-
 export const restoreMenuVariant = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const variantId = parseIdParam(req.params.id, "Menu variant ID is required");
-
-  const variant = await menuService.restoreMenuVariant(actor, variantId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.variantRestoreSuccess, {
-      variant,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.restoreMenuVariantSchema>>(res, ["params"]);
+  const variant = await menuService.restoreMenuVariant(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantRestoreSuccess, { variant }));
 });
 
 export const listMenuModifierGroups = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
-  const result = await menuService.listMenuModifierGroups(
-    actor,
-    menuItemId,
-    parseListMenuModifierGroupsQuery(req.query)
-  );
-
+  const { params, query } = getValidatedData<z.output<typeof v.listMenuModifierGroupsSchema>>(res, ["params", "query"]);
+  const result = await menuService.listMenuModifierGroups(getAuthenticatedEmployee(req), params.menuItemId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupsListSuccess, result));
 });
-
 export const getMenuModifierGroupById = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
-
-  const modifierGroup = await menuService.getMenuModifierGroupById(actor, groupId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierGroupGetSuccess, {
-      modifierGroup,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuModifierGroupIdParamSchema>>(res, ["params"]);
+  const modifierGroup = await menuService.getMenuModifierGroupById(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupGetSuccess, { modifierGroup }));
 });
-
 export const createMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const menuItemId = parseMenuItemIdParam(req.params.menuItemId, "Menu item ID is required");
-  const payload = req.body as CreateMenuModifierGroupInput;
-  const modifierGroup = await menuService.createMenuModifierGroup(actor, menuItemId, payload);
-
-  res.status(201).json(
-    new ApiResponse(MENU_MESSAGES.modifierGroupCreateSuccess, {
-      modifierGroup,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.createMenuModifierGroupSchema>>(res, ["params", "body"]);
+  const modifierGroup = await menuService.createMenuModifierGroup(getAuthenticatedEmployee(req), params.menuItemId, body);
+  res.status(201).json(new ApiResponse(MENU_MESSAGES.modifierGroupCreateSuccess, { modifierGroup }));
 });
-
 export const updateMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateMenuModifierGroupInput;
-  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
-
-  const modifierGroup = await menuService.updateMenuModifierGroup(actor, groupId, payload);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierGroupUpdateSuccess, {
-      modifierGroup,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuModifierGroupSchema>>(res, ["params", "body"]);
+  const modifierGroup = await menuService.updateMenuModifierGroup(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupUpdateSuccess, { modifierGroup }));
 });
-
 export const deleteMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
-
-  await menuService.deleteMenuModifierGroup(actor, groupId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierGroupDeleteSuccess, {
-      deleted: true,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuModifierGroupIdParamSchema>>(res, ["params"]);
+  await menuService.deleteMenuModifierGroup(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupDeleteSuccess, { deleted: true }));
 });
-
 export const restoreMenuModifierGroup = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const groupId = parseIdParam(req.params.id, "Menu modifier group ID is required");
-
-  const modifierGroup = await menuService.restoreMenuModifierGroup(actor, groupId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierGroupRestoreSuccess, {
-      modifierGroup,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.restoreMenuModifierGroupSchema>>(res, ["params"]);
+  const modifierGroup = await menuService.restoreMenuModifierGroup(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupRestoreSuccess, { modifierGroup }));
 });
 
 export const listMenuModifiers = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const modifierGroupId = parseIdParam(
-    req.params.modifierGroupId,
-    "Menu modifier group ID is required"
-  );
-  const result = await menuService.listMenuModifiers(
-    actor,
-    modifierGroupId,
-    parseListMenuModifiersQuery(req.query)
-  );
-
+  const { params, query } = getValidatedData<z.output<typeof v.listMenuModifiersSchema>>(res, ["params", "query"]);
+  const result = await menuService.listMenuModifiers(getAuthenticatedEmployee(req), params.modifierGroupId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.modifiersListSuccess, result));
 });
-
 export const getMenuModifierById = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
-
-  const modifier = await menuService.getMenuModifierById(actor, modifierId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierGetSuccess, {
-      modifier,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuModifierIdParamSchema>>(res, ["params"]);
+  const modifier = await menuService.getMenuModifierById(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGetSuccess, { modifier }));
 });
-
 export const createMenuModifier = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const modifierGroupId = parseIdParam(
-    req.params.modifierGroupId,
-    "Menu modifier group ID is required"
-  );
-  const payload = req.body as CreateMenuModifierInput;
-  const modifier = await menuService.createMenuModifier(actor, modifierGroupId, payload);
-
-  res.status(201).json(
-    new ApiResponse(MENU_MESSAGES.modifierCreateSuccess, {
-      modifier,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.createMenuModifierSchema>>(res, ["params", "body"]);
+  const modifier = await menuService.createMenuModifier(getAuthenticatedEmployee(req), params.modifierGroupId, body);
+  res.status(201).json(new ApiResponse(MENU_MESSAGES.modifierCreateSuccess, { modifier }));
 });
-
 export const updateMenuModifier = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateMenuModifierInput;
-  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
-
-  const modifier = await menuService.updateMenuModifier(actor, modifierId, payload);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierUpdateSuccess, {
-      modifier,
-    })
-  );
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuModifierSchema>>(res, ["params", "body"]);
+  const modifier = await menuService.updateMenuModifier(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierUpdateSuccess, { modifier }));
 });
-
-export const updateMenuModifierAvailability = asyncHandler(
-  async (req: Request, res: Response) => {
-    const actor = getAuthenticatedEmployee(req);
-    const payload = req.body as UpdateMenuModifierAvailabilityInput;
-    const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
-
-    const modifier = await menuService.updateMenuModifierAvailability(actor, modifierId, payload);
-
-    res.status(200).json(
-      new ApiResponse(MENU_MESSAGES.modifierAvailabilitySuccess, {
-        modifier,
-      })
-    );
-  }
-);
-
+export const updateMenuModifierAvailability = asyncHandler(async (req: Request, res: Response) => {
+  const { params, body } = getValidatedData<z.output<typeof v.updateMenuModifierAvailabilitySchema>>(res, ["params", "body"]);
+  const modifier = await menuService.updateMenuModifierAvailability(getAuthenticatedEmployee(req), params.id, body);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierAvailabilitySuccess, { modifier }));
+});
 export const deleteMenuModifier = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
-
-  await menuService.deleteMenuModifier(actor, modifierId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierDeleteSuccess, {
-      deleted: true,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.menuModifierIdParamSchema>>(res, ["params"]);
+  await menuService.deleteMenuModifier(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierDeleteSuccess, { deleted: true }));
 });
-
 export const restoreMenuModifier = asyncHandler(async (req: Request, res: Response) => {
-  const actor = getAuthenticatedEmployee(req);
-  const modifierId = parseIdParam(req.params.id, "Menu modifier ID is required");
-
-  const modifier = await menuService.restoreMenuModifier(actor, modifierId);
-
-  res.status(200).json(
-    new ApiResponse(MENU_MESSAGES.modifierRestoreSuccess, {
-      modifier,
-    })
-  );
+  const { params } = getValidatedData<z.output<typeof v.restoreMenuModifierSchema>>(res, ["params"]);
+  const modifier = await menuService.restoreMenuModifier(getAuthenticatedEmployee(req), params.id);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierRestoreSuccess, { modifier }));
 });

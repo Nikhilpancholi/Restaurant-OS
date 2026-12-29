@@ -8,14 +8,29 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client";
 import { env } from "./env";
 
+const databaseSslCa = env.DB_SSL_CA?.trim();
+
+if (env.NODE_ENV === "production" && !databaseSslCa) {
+  throw new Error(
+    "DB_SSL_CA is required in production to verify the MySQL server certificate.",
+  );
+}
+
 const adapter = new PrismaMariaDb({
   host: env.DB_HOST,
   port: env.DB_PORT,
   user: env.DB_USER,
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
-
-  allowPublicKeyRetrieval: true,
+  ...(databaseSslCa
+    ? {
+        ssl: {
+          ca: databaseSslCa,
+          rejectUnauthorized: true,
+        },
+      }
+    : {}),
+  allowPublicKeyRetrieval: !databaseSslCa,
 
   connectionLimit: 5,
 });
@@ -29,15 +44,12 @@ export const prisma =
   new PrismaClient({
     adapter,
     log:
-      env.NODE_ENV === "development"
-        ? ["query", "warn", "error"]
-        : ["error"],
+      env.NODE_ENV === "development" ? ["query", "warn", "error"] : ["error"],
   });
 
 if (env.NODE_ENV !== "production") {
   global.prisma = prisma;
 }
-
 
 /*
 Why this pattern?
@@ -50,4 +62,3 @@ Too many connections
 
 This singleton pattern is the recommended approach for development.
 */
-

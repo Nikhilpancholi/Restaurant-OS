@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["node", "vitest/globals"]
+  },
+  "include": [
+    "tests/security/**/*.ts",
+    "tests/validation/**/*.ts",
+    "tests/error/**/*.ts",
+    "tests/database-safety/**/*.ts",
+    "tests/setup.ts",
+    "src/database/**/*.ts"
+  ],
+  "exclude": [
+    "tests/mariadb-compat*",
+    "tests/*.integration.test.ts"
+  ]
+}

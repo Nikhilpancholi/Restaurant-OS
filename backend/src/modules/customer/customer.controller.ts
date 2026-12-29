@@ -1,16 +1,19 @@
 import type { Request, Response } from "express";
+import type { z } from "zod";
 
 import { AppError } from "../../shared/errors/AppError";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/utils/ApiResponse";
+import { getValidatedData } from "../../middlewares/validate.middleware";
 
-import { CUSTOMER_MESSAGES, CUSTOMER_PAGINATION } from "./customer.constants";
+import { CUSTOMER_MESSAGES } from "./customer.constants";
 import { customerService } from "./customer.service";
-import type {
-  CreateCustomerInput,
-  ListCustomersInput,
-  UpdateCustomerInput,
-} from "./customer.types";
+import {
+  createCustomerSchema,
+  customerIdParamSchema,
+  listCustomersSchema,
+  updateCustomerSchema,
+} from "./customer.validation";
 
 const getAuthenticatedEmployee = (req: Request) => {
   if (!req.authenticatedEmployee) {
@@ -20,32 +23,12 @@ const getAuthenticatedEmployee = (req: Request) => {
   return req.authenticatedEmployee;
 };
 
-const firstQueryValue = (value: unknown): string | undefined => {
-  if (Array.isArray(value)) {
-    const firstValue = value[0];
-
-    return typeof firstValue === "string" ? firstValue : undefined;
-  }
-
-  return typeof value === "string" ? value : undefined;
-};
-
-const parseListCustomersQuery = (query: Request["query"]): ListCustomersInput => {
-  const pageValue = firstQueryValue(query.page);
-  const limitValue = firstQueryValue(query.limit);
-
-  return {
-    page: pageValue ? Number(pageValue) : CUSTOMER_PAGINATION.DEFAULT_PAGE,
-    limit: limitValue ? Number(limitValue) : CUSTOMER_PAGINATION.DEFAULT_LIMIT,
-    search: firstQueryValue(query.search)?.trim(),
-  };
-};
-
 export const listCustomers = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
+  const { query } = getValidatedData<z.output<typeof listCustomersSchema>>(res);
   const result = await customerService.listCustomers(
     actor,
-    parseListCustomersQuery(req.query)
+    query,
   );
 
   res.status(200).json(new ApiResponse(CUSTOMER_MESSAGES.listSuccess, result));
@@ -53,11 +36,9 @@ export const listCustomers = asyncHandler(async (req: Request, res: Response) =>
 
 export const getCustomerById = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const customerId = firstQueryValue(req.params.id);
-
-  if (!customerId) {
-    throw new AppError("Customer ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof customerIdParamSchema>>(res);
+  const customerId = params.id;
 
   const customer = await customerService.getCustomerById(actor, customerId);
 
@@ -70,7 +51,8 @@ export const getCustomerById = asyncHandler(async (req: Request, res: Response) 
 
 export const createCustomer = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as CreateCustomerInput;
+  const { body: payload } =
+    getValidatedData<z.output<typeof createCustomerSchema>>(res);
   const customer = await customerService.createCustomer(actor, payload);
 
   res.status(201).json(
@@ -82,12 +64,9 @@ export const createCustomer = asyncHandler(async (req: Request, res: Response) =
 
 export const updateCustomer = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const payload = req.body as UpdateCustomerInput;
-  const customerId = firstQueryValue(req.params.id);
-
-  if (!customerId) {
-    throw new AppError("Customer ID is required", 400);
-  }
+  const { params, body: payload } =
+    getValidatedData<z.output<typeof updateCustomerSchema>>(res);
+  const customerId = params.id;
 
   const customer = await customerService.updateCustomer(actor, customerId, payload);
 
@@ -100,11 +79,9 @@ export const updateCustomer = asyncHandler(async (req: Request, res: Response) =
 
 export const deleteCustomer = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const customerId = firstQueryValue(req.params.id);
-
-  if (!customerId) {
-    throw new AppError("Customer ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof customerIdParamSchema>>(res);
+  const customerId = params.id;
 
   await customerService.deleteCustomer(actor, customerId);
 
@@ -117,11 +94,9 @@ export const deleteCustomer = asyncHandler(async (req: Request, res: Response) =
 
 export const restoreCustomer = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
-  const customerId = firstQueryValue(req.params.id);
-
-  if (!customerId) {
-    throw new AppError("Customer ID is required", 400);
-  }
+  const { params } =
+    getValidatedData<z.output<typeof customerIdParamSchema>>(res);
+  const customerId = params.id;
 
   const customer = await customerService.restoreCustomer(actor, customerId);
 

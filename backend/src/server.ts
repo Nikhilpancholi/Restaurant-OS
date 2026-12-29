@@ -1,17 +1,17 @@
 import app from "./app";
 import { env } from "./config";
-import { logger } from "./config/logger";
+import { getSafeErrorMetadata, logger } from "./config/logger";
 import { prisma } from "./config/prisma";
 
 const PORT = env.PORT;
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
   logger.info(
     {
       environment: env.NODE_ENV,
       port: PORT,
     },
-    "Restaurant OS API started"
+    "Restaurant OS API started",
   );
 });
 
@@ -20,7 +20,10 @@ const shutdown = async (signal: string) => {
 
   server.close(async (error) => {
     if (error) {
-      logger.error(error, "Error while closing HTTP server");
+      logger.error(
+        { error: getSafeErrorMetadata(error) },
+        "Error while closing HTTP server",
+      );
       process.exit(1);
     }
 
@@ -32,7 +35,10 @@ const shutdown = async (signal: string) => {
 
       process.exit(0);
     } catch (error) {
-      logger.error(error, "Error during graceful shutdown");
+      logger.error(
+        { error: getSafeErrorMetadata(error) },
+        "Error during graceful shutdown",
+      );
       process.exit(1);
     }
   });
