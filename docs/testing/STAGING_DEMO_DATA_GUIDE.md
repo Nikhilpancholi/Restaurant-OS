@@ -7,34 +7,25 @@ the API does not make these multi-request fixtures idempotent.
 
 ## 1. Environment and Postman setup
 
-Set `baseUrl` in a local Postman Environment using the approved staging
-service hostname. Verify the deployment and database target before writing
-demo data. Never use a production host.
-
-```text
-https://<approved-staging-host>/api/v1
-```
-
-The checked-in collection currently defaults `baseUrl` to
-`http://localhost:5000/api/v1`; override it in a local Postman Environment.
-The repository has a Postman **collection** with collection variables, not a
-separate checked-in Postman Environment. Do not save credentials in the
-collection or export a populated local environment.
+Import [Restaurant OS V1](../../backend/postman/Restaurant-OS-V1.postman_collection.json)
+and the [Staging environment](../../backend/postman/Staging.postman_environment.json).
+Verify the deployment and database before sending requests. The supplied
+hostname contains “production”. Never use a production database for demo data.
+Use **Send** directly for authentication, reads and ordinary POST/PATCH requests.
+Do not run the whole collection. See the [Postman safety instructions](../../backend/postman/README.md)
+for delete, void, reissue and workflow confirmations.
+Keep credentials private and never export a populated environment.
 
 Set `loginEmail` and `loginPassword` locally for **Login**. For **Create Employee**,
 set `newEmployeeEmail` and `newEmployeePassword` for the intended demo employee.
 Keep passwords in local secret variables.
 
-### Existing collection variables
+### Environment variables
 
-These are the variables already declared in
-[Restaurant-OS.postman_collection.json](../../backend/postman/Restaurant-OS.postman_collection.json).
-Several hold only the most recently captured ID; add the numbered aliases in
-the next table to your local Postman Environment to retain a larger dataset.
-
-| Existing variables |
-|---|
-| `baseUrl`, `accessToken`, `refreshToken`, `employeeId`, `customerId`, `tableId`, `menuCategoryId`, `menuItemId`, `variantId`, `modifierGroupId`, `modifierId`, `orderId`, `kitchenTicketId`, `kitchenTicketItemId`, `roleId`, `unitId`, `ingredientId`, `supplierId`, `recipeId`, `purchaseOrderId`, `invoiceId`, `invoiceNumber`, `paymentId`, `paymentIdempotencyKey`, `paidAmount`, `remainingAmount`, `invoiceTotal`, `invoiceStatus`, `discountId`, `flatDiscountId`, `taxId`, `taxRate`, `scenarioOrderId`, `scenarioInvoiceId`, `scenarioInvoiceNumber`, `scenarioInvoiceTotal`, `pendingOrderId`, `waiterToken`, `cashierToken`, `orderStatus`, `tableStatus`, `invalidToken` |
+The environment stores the latest selected IDs. Use `categoryId`, `ticketId`,
+`ticketItemId`, `paymentKey`, `paymentAmount` and `amountDue` for the corresponding
+V1 requests. Postman manages refresh cookies automatically. Add the numbered
+aliases below locally to preserve earlier records.
 
 ### Local Environment aliases to add
 
@@ -43,7 +34,7 @@ from accidentally referring to the last-created record of a type.
 
 | Variables | Captured value |
 |---|---|
-| `managerToken`, `waiterToken`, `chefToken`, `cashierToken` | Role-specific login `data.accessToken`; `waiterToken` and `cashierToken` already exist in the collection |
+| `managerToken`, `waiterToken`, `chefToken`, `cashierToken` | Role-specific login `data.accessToken`. Only `cashierToken` is predefined in the environment |
 | `roleAdminId`, `roleManagerId`, `roleWaiterId`, `roleChefId`, `roleCashierId` | Match each role name to its ID in `data.roles` from Phase 0 |
 | `demoManagerId`, `demoWaiterId`, `demoChefId`, `demoCashierId` | `data.employee.id` |
 | `customer01Id`-`customer15Id`; `table01Id`-`table12Id` | `data.customer.id`; `data.table.id` |
@@ -56,9 +47,8 @@ from accidentally referring to the last-created record of a type.
 | `ticketDinePaidId`, `ticketDinePartialId`, `ticketTakeawayOpenId`, `ticketTakeawayPendingId` | Matching kitchen ticket ID, found by matching `ticket.orderId` |
 | `ticketItem01Id`-`ticketItemNNId` | `data.ticket.items[].id` |
 | `invoiceDinePaidId`, `invoiceDinePartialId`, `invoiceTakeawayOpenId` | `data.invoice.id` |
-| `paidAmount`, `remainingAmount`, `invoiceTotal`, `invoiceStatus`, `invoiceNumber`, `paymentId`, `paymentIdempotencyKey` | Values from payment/invoice responses; these names already exist in the collection |
-| `replacementInvoiceId`, `replacementInvoiceNumber` | Replacement response after a void-and-reissue workflow |
-| `reissueWithDiscount` | Postman recovery selector. Default `false` omits both discount fields. Set to `true` to apply `discountId` with a new reason. |
+| `paidAmount`, `remainingAmount`, `invoiceTotal`, `invoiceStatus`, `invoiceNumber`, `paymentId`, `paymentIdempotencyKey` | Keep any additional aliases locally. Use `paymentKey` for the payment request and `amountDue` for the latest balance |
+| `replacementInvoiceId`, `replacementInvoiceNumber` | Replacement response after a manual void and reissue |
 | `demoManagerPassword`, `demoWaiterPassword`, `demoChefPassword`, `demoCashierPassword` | Four distinct strong employee passwords, stored as local secret variables only |
 
 ### Authentication and headers
@@ -85,7 +75,7 @@ from accidentally referring to the last-created record of a type.
    menu/inventory master-data writes. Use Waiter for customer/order/table
    workflows, Chef for kitchen transitions, and Cashier for payment
    recording. Re-login after creating employees and save each access token
-   separately; a login replaces the collection's generic `accessToken`.
+   separately. A login replaces the selected environment's `accessToken`.
 
 ### Controlled invoice recovery
 
@@ -588,11 +578,10 @@ times quantity; modifier adjustments were already included in those prices.
 
 ### Discounted invoice
 
-With an Admin or Manager token, run **Billing > Discount and Tax Handling >
-List Eligible Discounts** (`GET {{baseUrl}}/billing/discounts`, expected `200`).
-Select a record from `data.discounts` and save its `id` as `discountId`.
-For the full Postman scenario, use a PERCENTAGE ID for `discountId` and a FLAT
-ID for `flatDiscountId`. Check that the flat amount fits the order subtotal.
+With an Admin or Manager token, run **10 Billing → List eligible discounts**
+(`GET {{baseUrl}}/billing/discounts`, expected `200`). Match `discountName`
+or copy the intended `data.discounts` ID into `discountId`. Check that
+any flat amount fits the order subtotal.
 If no suitable discount is available, skip the affected scenario until configured.
 Use this body for an additional completed order:
 
@@ -669,12 +658,14 @@ zero payments. This optional scenario changes that invoice to `VOID` and creates
 a replacement; it requires prior staging approval and the server-side feature
 flag described above.
 
-The Postman **Invoice Recovery (Flagged; Run After Void)** folder uses
-`scenarioOrderId` and `scenarioInvoiceId` from the discount scenario.
-Use its Cashier checks before recovery and an Admin or Manager `accessToken`
-for reissue. Set `reissueWithDiscount` before running the folder. The
-pre-request scripts skip the unselected alternative. For the manual example
-below, use the takeaway IDs from the same order throughout.
+Folder **16 Recovery** creates a fresh order and tests reissue without a
+discount. Before running it, set `allowWorkflow` to `recovery`, `confirmVoid`
+to `VOID` and `confirmRecovery` to `REISSUE`.
+
+For an existing invoice, use **10 Billing** with the same takeaway order and
+invoice IDs throughout. Set `confirmVoid` to the exact `invoiceId` before
+voiding. Set `confirmRecovery` to `REISSUE` before
+reissuing. Include both discount fields explicitly to apply a discount.
 
 1. As Admin or Manager, void the open invoice:
 
@@ -828,5 +819,5 @@ and discounts depend on the separately approved provisioning described above.
 - Request payload contracts: each module's `*.validation.ts`.
 - Permissions and state transitions: module `*.constants.ts` and `*.service.ts`.
 - Schema relationships and enums: `backend/prisma/schema.prisma`.
-- Postman variables and existing requests: `backend/postman/Restaurant-OS.postman_collection.json`.
+- [Postman V1 requests, environments and runner instructions](../../backend/postman/README.md).
 - Billing calculations and endpoint detail: `docs/api/BILLING_API.md`.
