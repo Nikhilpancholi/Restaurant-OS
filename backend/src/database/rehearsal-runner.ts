@@ -13,6 +13,10 @@ import { readLabProcessMetadata } from "./process-safety";
 
 const prismaCliPath = resolve(process.cwd(), "node_modules", "prisma", "build", "index.js");
 const tsxCliPath = resolve(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
+const expectedMigrations = [
+  "20261217202801_clean_baseline",
+  "20261231010000_invoice_recovery_foundation",
+];
 
 const verifyExistingPrismaClient = () => {
   const clientPath = resolve(process.cwd(), "src", "generated", "prisma", "client.ts");
@@ -120,8 +124,8 @@ export const runDatabaseRehearsal = async () => {
     .map((entry) => entry.name)
     .sort();
   if (
-    activeDirectories.length !== 1 ||
-    activeDirectories[0] !== "20261217202801_clean_baseline"
+    activeDirectories.length !== expectedMigrations.length ||
+    expectedMigrations.some((name, index) => activeDirectories[index] !== name)
   ) {
     throw new DatabaseSafetyError(
       "Unexpected active Prisma migration directory set",
@@ -213,7 +217,7 @@ export const runDatabaseRehearsal = async () => {
   runCommand(["validate"]);
   console.log("Command: Prisma schema validated");
   runCommand(["migrate", "deploy"]);
-  console.log("Command: baseline migration deployed");
+  console.log("Command: approved migrations deployed");
   runStatusCommand(["migrate", "status"]);
   console.log("Command: migration status verified");
 
@@ -231,15 +235,16 @@ export const runDatabaseRehearsal = async () => {
       rolled_back_at AS rolledBackAt,
       logs AS logs
     FROM _prisma_migrations
+    ORDER BY migration_name
   `;
   if (
-    migrationLedger.length !== 1 ||
-    migrationLedger[0].migrationName !==
-      "20261217202801_clean_baseline" ||
-    !migrationLedger[0].finishedAt ||
-    migrationLedger[0].rolledBackAt !== null ||
-    (migrationLedger[0].logs !== null &&
-      migrationLedger[0].logs !== "")
+    migrationLedger.length !== expectedMigrations.length ||
+    migrationLedger.some((row, index) =>
+      row.migrationName !== expectedMigrations[index] ||
+      !row.finishedAt ||
+      row.rolledBackAt !== null ||
+      (row.logs !== null && row.logs !== "")
+    )
   ) {
     throw new DatabaseSafetyError(
       "Prisma migration ledger verification failed",
