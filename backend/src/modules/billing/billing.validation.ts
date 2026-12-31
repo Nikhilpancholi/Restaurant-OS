@@ -8,6 +8,12 @@ const money = z.string()
   .regex(/^\d+(?:\.\d{1,2})?$/, "Amount must be a decimal value with at most two places")
   .refine((value) => /[1-9]/.test(value), "Amount must be greater than 0");
 
+export const discountListSchema = z.object({
+  params: optionalObject,
+  query: optionalObject,
+  body: optionalObject,
+}).strict();
+
 export const invoiceListSchema = z.object({
   params: optionalObject,
   query: z.object({
@@ -90,4 +96,29 @@ export const voidInvoiceSchema = z.object({
   params: z.object({ id: id }).strict(),
   query: optionalObject,
   body: z.object({ reason: text("Void reason") }).strict(),
+}).strict();
+
+export const reissueInvoiceSchema = z.object({
+  params: z.object({ id: id }).strict(),
+  query: optionalObject,
+  body: z.object({
+    recoveryReason: text("Recovery reason"),
+    discountId: id.optional(),
+    discountReason: text("Discount reason").optional(),
+  }).strict().superRefine((body, ctx) => {
+    if (body.discountId && !body.discountReason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountReason"],
+        message: "Discount reason is required",
+      });
+    }
+    if (!body.discountId && body.discountReason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountReason"],
+        message: "A discount is required when providing a discount reason",
+      });
+    }
+  }),
 }).strict();

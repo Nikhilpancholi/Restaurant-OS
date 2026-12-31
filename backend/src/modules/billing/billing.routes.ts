@@ -11,6 +11,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/", validate(v.invoiceListSchema), c.listInvoices);
+router.get("/discounts", validate(v.discountListSchema), c.listDiscounts);
 router.get(
   "/order/:orderId",
   validate(v.invoiceByOrderIdSchema),
@@ -23,6 +24,7 @@ router.post("/", validate(v.createInvoiceSchema), c.createInvoice);
 router.patch("/:id", validate(v.updateInvoiceSchema), c.updateInvoice);
 router.post("/:id/payments", validate(v.recordPaymentSchema), c.recordPayment);
 router.post("/:id/void", validate(v.voidInvoiceSchema), c.voidInvoice);
+router.post("/:id/reissue", validate(v.reissueInvoiceSchema), c.reissueInvoice);
 
 const billingErrorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (error instanceof AppError) {

@@ -31,6 +31,8 @@ const invoiceSelect = {
   changeAmount: true,
   discountReason: true,
   taxRate: true,
+  replacesInvoiceId: true,
+  replacementInvoice: { select: { id: true } },
   createdById: true,
   voidedById: true,
   voidedAt: true,
@@ -89,8 +91,15 @@ export const billingRepository = {
     await client.$queryRaw<{ id: string }[]>`SELECT id FROM \`order\` WHERE id = ${orderId} FOR UPDATE`;
   },
 
-  async lockInvoiceById(client: DbClient, invoiceId: string) {
-    await client.$queryRaw<{ id: string }[]>`SELECT id FROM invoice WHERE id = ${invoiceId} FOR UPDATE`;
+  findInvoiceOrderId(client: typeof prisma, invoiceId: string) {
+    return client.invoice.findUnique({ where: { id: invoiceId }, select: { orderId: true } });
+  },
+
+  async lockInvoiceById(client: Prisma.TransactionClient, invoiceId: string) {
+    const [row] = await client.$queryRaw<{ orderId: string }[]>`
+      SELECT orderId FROM invoice WHERE id = ${invoiceId} FOR UPDATE
+    `;
+    return row;
   },
 
   lockDiningTableById(client: DbClient, tableId: string) {
@@ -120,12 +129,50 @@ export const billingRepository = {
     });
   },
 
-  findInvoiceByOrderId(client: DbClient, orderId: string) {
-    return client.invoice.findUnique({ where: { orderId }, select: invoiceSelect });
+  findInitialInvoiceDuplicate(client: DbClient, orderId: string) {
+    return client.invoice.findFirst({
+      where: { orderId },
+      select: { id: true },
+    });
   },
 
-  findInvoiceById(client: DbClient, invoiceId: string) {
+  findCurrentInvoiceByOrderId(client: DbClient, orderId: string) {
+    return client.invoice.findFirst({
+      where: { orderId, status: { not: "VOID" } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: invoiceSelect,
+    });
+  },
+
+  findLatestUnreplacedVoidedInvoiceByOrderId(client: DbClient, orderId: string) {
+    return client.invoice.findFirst({
+      where: {
+        orderId,
+        status: "VOID",
+        replacementInvoice: { is: null },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: invoiceSelect,
+    });
+  },
+
+  findHistoricalInvoiceById(client: DbClient, invoiceId: string) {
     return client.invoice.findUnique({ where: { id: invoiceId }, select: invoiceSelect });
+  },
+
+  findReplacementInvoiceByPredecessorId(client: DbClient, predecessorId: string) {
+    return client.invoice.findUnique({
+      where: { replacesInvoiceId: predecessorId },
+      select: { id: true, orderId: true },
+    });
+  },
+
+  listActiveDiscounts(client: DbClient) {
+    return client.discount.findMany({
+      where: { deletedAt: null, isActive: true },
+      select: { id: true, name: true, type: true, value: true, validFrom: true, validTo: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
   },
 
   findActiveDiscount(client: DbClient, discountId: string) {
@@ -142,6 +189,10 @@ export const billingRepository = {
 
   createInvoiceItems(client: DbClient, data: Prisma.InvoiceItemUncheckedCreateInput[]) {
     return client.invoiceItem.createMany({ data });
+  },
+
+  createInvoiceReissuedAudit(client: DbClient, data: Prisma.AuditLogUncheckedCreateInput) {
+    return client.auditLog.create({ data });
   },
 
   updateInvoice(client: DbClient, invoiceId: string, data: Prisma.InvoiceUncheckedUpdateInput) {

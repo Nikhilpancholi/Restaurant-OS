@@ -18,8 +18,9 @@ For authenticated requests, route validation runs before service-level role chec
 | Operation | Allowed roles |
 |---|---|
 | List, read, generate invoices; create/read payments | `ADMIN`, `MANAGER`, `CASHIER` |
-| Apply, change, or clear a discount | `ADMIN`, `MANAGER` |
+| List, apply, change, or clear discounts | `ADMIN`, `MANAGER` |
 | Void an invoice | `ADMIN`, `MANAGER` |
+| Reissue a void invoice | `ADMIN`, `MANAGER` |
 | Any Billing access | `WAITER` and `CHEF` are forbidden |
 
 `PATCH /billing/:id` only accepts discount-related fields, and therefore is effectively restricted to `ADMIN` and `MANAGER`.
@@ -65,6 +66,8 @@ Endpoints returning an invoice use the same object structure below. Monetary Pri
 {
   "id": "cmj7bill0000001",
   "orderId": "cmj7order0000001",
+  "replacesInvoiceId": null,
+  "replacementInvoiceId": null,
   "discountId": "cmj7discount000001",
   "taxId": "cmj7tax0000001",
   "invoiceNumber": "INV-20261217-A1B2C3D4E5F6",
@@ -109,16 +112,45 @@ The item price on the order already includes modifier adjustments. `modifierAmou
 
 - Send payment `amount` as a positive decimal **string** with at most two decimal places. JSON numbers are not accepted by the payment validator.
 - Invoice statuses are `OPEN`, `PARTIALLY_PAID`, `PAID`, and `VOID`.
-- New invoices start `OPEN`. A payment smaller than the outstanding amount results in `PARTIALLY_PAID`; paying the exact remaining balance results in `PAID`.
+- Positive-total invoices start `OPEN`. A payment smaller than the outstanding amount results in `PARTIALLY_PAID`. Paying the exact remaining balance results in `PAID`.
 - `amountDue` is the current outstanding balance. On payment, the service updates `amountPaid` and calculates `amountDue = totalAmount - amountPaid`. Payments above the current balance are rejected. The linked order's status is set to `PAID` when its invoice becomes fully paid.
-- The invoice subtotal is the sum of each order item's stored price times quantity. A `PERCENTAGE` discount is calculated from subtotal; a `FLAT` discount subtracts its configured amount. Both are rounded to two decimal places. Taxable amount is `subtotal - discountAmount`; tax is calculated from taxable amount using the single active tax rate and rounded to two decimal places; total is taxable amount plus tax. With no active tax, tax is zero. There is no service charge.
+- The invoice subtotal is the sum of each order item's stored price times quantity. A `PERCENTAGE` discount is calculated from subtotal and a `FLAT` discount subtracts its configured amount. Both are rounded to two decimal places. Taxable amount is `subtotal - discountAmount`. Initial invoices use the single active tax rate or zero if none is active. Replacements use the predecessor's stored rate, including zero. Tax is rounded to two decimal places and added to the taxable amount. There is no service charge.
 - The invoice transition path is `OPEN` to `PARTIALLY_PAID` or `PAID`, then `PARTIALLY_PAID` to `PAID`; an `OPEN` invoice can instead be voided. `PAID` and `PARTIALLY_PAID` invoices cannot be voided, and the API does not expose arbitrary invoice-status updates.
 - Payments are append-only through the exposed API. There is no payment update, delete, or refund endpoint.
 - There is no Billing endpoint for creating or editing tax/discount configuration. Invoice generation uses active tax and discount records already present in the database.
 
+### Zero-total settlement
+
+When the final calculated total equals exactly zero, `POST /billing` returns
+`201` with a `PAID` invoice. An authorized discount update to an unpaid `OPEN`
+invoice through `PATCH /billing/:id` also returns `PAID` with HTTP `200` if the
+recalculated total is zero. Examples include a zero-priced order, a 100%
+discount and a flat discount equal to the subtotal. Even one cent due keeps
+the invoice open.
+
+The invoice and order become `PAID` in the same transaction. These fields
+appear in `data.invoice` for a zero-total settlement:
+
+```json
+{
+  "status": "PAID",
+  "totalAmount": "0",
+  "amountPaid": "0",
+  "amountDue": "0",
+  "changeAmount": "0",
+  "payments": []
+}
+```
+
+No payment is created. Skip payment collection when the returned status is
+`PAID`. A zero payment still returns `400`. Further payments, edits and voids
+on a settled invoice return `409` for otherwise valid, authorized requests.
+An update cannot settle an invoice with prior payment records or a nonzero
+`amountPaid`. Existing invoices are not changed by reading them.
+
 ### Dining-table release
 
-A table is considered for release only in the same transaction that records the payment which makes an invoice `PAID`. The order must be `DINE_IN`, the table must still exist, be undeleted and `OCCUPIED`, and there must be no other undeleted order on it whose status is anything other than `PAID` or `CANCELLED`. If another such order exists, the table remains occupied. Partial payment does not release the table. `TAKEAWAY` and `DELIVERY` payments do not release tables.
+The transaction that settles the invoice checks table availability for both zero-total settlement and final payment. The order must be `DINE_IN`, the table must still exist, be undeleted and `OCCUPIED`, and there must be no other undeleted order on it whose status is anything other than `PAID` or `CANCELLED`. If another such order exists, the table remains occupied. Partial payment does not release the table. `TAKEAWAY` and `DELIVERY` orders do not release tables.
 
 ## Endpoints
 
@@ -157,11 +189,13 @@ Possible errors:
 | `401` | Missing/invalid access token or inactive employee |
 | `403` | Unsupported role; CASHIER attempted to apply a discount |
 | `404` | Order not found; discount not found or inactive |
-| `409` | Order is not `COMPLETED`; an invoice already exists; discount is not currently valid, invalid, or exceeds subtotal; multiple active tax records; invalid active tax rate |
+| `409` | Order is not `COMPLETED`, any invoice history exists (including `VOID`), the discount is invalid or excessive, or the active tax configuration is invalid |
 | `503` | Could not allocate a unique invoice number after collision retries |
 | `500` | Unexpected server error |
 
-An invoice is generated from server-side order item prices and quantities. Client-supplied prices or totals are not accepted. The invoice number is generated by the server. Invoice generation is atomic and an order may have only one invoice.
+The server generates the invoice number and calculates totals from stored order item prices and quantities. It rejects client-supplied prices and totals.
+
+`POST /billing` creates the first invoice only. Once any invoice exists for an order, even if every invoice is `VOID`, ordinary creation returns `409` for ADMIN, MANAGER and CASHIER. This applies even when recovery is disabled. Only an authorized [reissue](#9-reissue-a-void-invoice) can create a replacement. Creation and reissue lock the same order before checking history. An order may have multiple historical invoices and at most one non-void invoice.
 
 ### 2. List invoices
 
@@ -252,6 +286,9 @@ GET /api/v1/billing/order/cmj7order0000001
 
 Success: **`200 OK`**. The response has `success: true`, `message: "Invoice fetched successfully"`, and `data.invoice` containing the complete Invoice response object above.
 
+When a non-void invoice exists, it is returned. Otherwise the response is the
+latest void invoice that has not been replaced.
+
 Possible errors: `400` for an empty/invalid order ID or unexpected query/body fields; `401` for authentication failures; `403` for unsupported roles; `404` when no invoice exists for that order; `500` for unexpected server errors.
 
 ### 5. Get an invoice summary
@@ -272,6 +309,8 @@ Success: **`200 OK`**
     "summary": {
       "invoiceId": "cmj7bill0000001",
       "invoiceNumber": "INV-20261217-A1B2C3D4E5F6",
+      "replacesInvoiceId": null,
+      "replacementInvoiceId": null,
       "status": "PARTIALLY_PAID",
       "subtotal": "60",
       "discountAmount": "6",
@@ -417,7 +456,77 @@ Possible errors: `400` for invalid/missing reason or ID; `401` for authenticatio
 
 Only an `OPEN` invoice can be voided. `PARTIALLY_PAID` and `PAID` invoices cannot be voided. Voiding does not release a dining table.
 
-### 9. Update an open invoice discount (additional implemented route)
+### 9. Reissue a void invoice
+
+**`POST /api/v1/billing/:id/reissue`**
+
+Requires authentication. Roles: `ADMIN`, `MANAGER` only. This endpoint is
+disabled by default. Enable it only for an approved staging window by setting
+the backend environment variable `BILLING_INVOICE_REISSUE_ENABLED=true`.
+Only the exact values `true` and `false` are accepted; the default is `false`.
+This flag affects invoice reissue only.
+
+Headers:
+
+```http
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "recoveryReason": "Corrected the original billing entry",
+  "discountId": "cmj7discount000001",
+  "discountReason": "Approved service recovery"
+}
+```
+
+`recoveryReason` is required, trimmed, non-empty, and at most 191 characters.
+The example above explicitly selects a discount. Send both `discountId` and
+`discountReason` to apply the current configured value of an eligible discount,
+even when choosing the same ID again. The server validates eligibility at reissue.
+It rejects client-supplied amounts, tax fields, order IDs and unknown properties.
+
+For a replacement without a discount, send only the required recovery reason.
+
+```json
+{ "recoveryReason": "Corrected the original billing entry" }
+```
+
+The replacement has `discountId: null`, `discountReason: null` and
+`discountAmount: "0"`. The previous discount can be expired, inactive or deleted
+because omission skips that lookup. The original invoice keeps its financial
+snapshot. The server records the recovery reason in the transactional
+`INVOICE_REISSUED` audit event.
+
+Success: **`201 Created`** with
+`message: "Invoice reissued successfully"` and `data.invoice` containing the
+complete Invoice response object. `replacesInvoiceId` identifies the void
+predecessor; `replacementInvoiceId` is `null` on the new invoice. The
+predecessor's subsequent read exposes the new invoice ID in
+`replacementInvoiceId`.
+
+The service accepts only the latest unreplaced `VOID` invoice for a
+`COMPLETED` order. The predecessor must have no payment records or paid
+amount, no successor, and no current non-void invoice may exist for its
+order. Existing replacement ancestry must be acyclic and remain on the same
+order. The original invoice and its financial snapshot are retained. The new
+invoice gets a new number, snapshots the order items, and retains the
+predecessor's stored tax ID/rate; a later discount edit to a replacement
+continues using that same tax snapshot. A zero-total replacement settles the
+order and releases a dine-in table under the existing settlement rules.
+
+Possible errors: `400` for invalid recovery/discount input or unexpected
+fields; `401` for authentication failures; `403` for CASHIER, WAITER, CHEF,
+or other unsupported roles; `404` when the feature is disabled, the invoice is
+missing or the selected discount is missing, inactive or deleted; `409` when
+the predecessor/order is ineligible or already replaced, the discount is
+expired, premature, invalid or excessive, or the tax rate is invalid; `500` for unexpected
+server errors.
+
+### 10. Update an open invoice discount (additional implemented route)
 
 **`PATCH /api/v1/billing/:id`**
 
@@ -449,7 +558,37 @@ Success: **`200 OK`**. The response has `success: true`, `message: "Invoice upda
 
 Possible errors: `400` for an empty body, invalid fields, or a resulting discount without a reason; `401` for authentication failures; `403` for CASHIER or other unsupported roles; `404` when the invoice or selected discount is unavailable; `409` unless the invoice is `OPEN`, or when discount/tax configuration is invalid; `500` for unexpected server errors.
 
-The service recalculates totals using the current active discount/tax configuration. A `discountReason` supplied by itself when the invoice has no discount is accepted by validation but is ignored by the service; frontends should send a reason only with a discount. No status field is accepted here.
+The service recalculates totals using the current discount configuration. Initial invoices use the current active tax configuration. Replacements retain the original tax ID and rate during discount edits. Send a reason only with a discount. No status field is accepted here.
+
+### 11. List eligible discounts
+
+`GET /billing/discounts` requires an ADMIN or MANAGER bearer token. Send no
+query parameters or request body. The response is sorted by name, then ID.
+
+```json
+{
+  "success": true,
+  "message": "Discounts fetched successfully",
+  "data": {
+    "discounts": [
+      { "id": "example-flat", "name": "Lunch", "type": "FLAT", "value": "12.5" },
+      { "id": "example-percent", "name": "Weekend", "type": "PERCENTAGE", "value": "10" }
+    ]
+  }
+}
+```
+
+A successful request returns `200` with an empty array if nothing qualifies.
+Values are decimal strings. Only active, non-deleted discounts within their
+inclusive validity window appear. A null start or end leaves that side unbounded.
+Flat amounts must be nonnegative and percentages must be between 0 and 100 inclusive.
+
+Use the selected `id` as `discountId` and supply a `discountReason` on invoice creation
+or update. The lookup has no order context. Billing rechecks eligibility and rejects
+discounts exceeding the invoice subtotal when applying them.
+
+Unexpected parameters return `400`, missing or invalid authentication returns
+`401`, and other authenticated roles including CASHIER receive `403`.
 
 ## Frontend integration
 
@@ -471,6 +610,7 @@ if (!response.ok) {
 }
 
 const invoice = result.data.invoice;
+const needsPayment = invoice.status !== "PAID";
 ```
 
 ### Record or retry a payment

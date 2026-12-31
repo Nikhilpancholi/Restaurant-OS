@@ -10,6 +10,10 @@ const envSchema = z.object({
   CORS_ALLOWED_ORIGINS: z.string().default(""),
   AUTH_COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).optional(),
   TRUSTED_PROXY_CIDRS: z.string().default(""),
+  BILLING_INVOICE_REISSUE_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 
   DATABASE_URL: z.string().min(1),
 

@@ -2,14 +2,16 @@ import crypto from "node:crypto";
 
 import { Prisma } from "../../generated/prisma/client";
 
+import { env } from "../../config";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors/AppError";
-import { billingRepository } from "./billing.repository";
+import { billingRepository, type InvoiceRecord } from "./billing.repository";
 import type {
   BillingActor,
   CreateInvoiceInput,
   ListInvoicesFilters,
   RecordPaymentInput,
+  ReissueInvoiceInput,
   UpdateInvoiceInput,
   VoidInvoiceInput,
 } from "./billing.types";
@@ -39,6 +41,18 @@ const ensureVoidAccess = (actor: BillingActor) => {
   }
 };
 
+const ensureReissueAccess = (actor: BillingActor) => {
+  if (!DISCOUNT_ROLES.includes(actor.role.name as (typeof DISCOUNT_ROLES)[number])) {
+    throw new AppError("Forbidden", 403);
+  }
+};
+
+const ensureReissueEnabled = () => {
+  if (!env.BILLING_INVOICE_REISSUE_ENABLED) {
+    throw new AppError("Invoice reissue is not enabled", 404);
+  }
+};
+
 const decimal = (value: Prisma.Decimal | number | string) =>
   value instanceof Prisma.Decimal ? value : new Prisma.Decimal(String(value));
 
@@ -52,6 +66,9 @@ const isUniqueConstraintError = (
   error: unknown
 ): error is Prisma.PrismaClientKnownRequestError =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+
+const uniqueConstraintTarget = (error: Prisma.PrismaClientKnownRequestError) =>
+  typeof error.meta?.target === "string" ? error.meta.target : null;
 
 type IdempotencyPayment = Pick<
   NonNullable<Awaited<ReturnType<typeof billingRepository.findPaymentByIdempotencyKey>>>,
@@ -93,43 +110,52 @@ const ensureActiveOrder = (order: Awaited<ReturnType<typeof billingRepository.fi
 };
 
 const ensureActiveInvoice = (
-  invoice: Awaited<ReturnType<typeof billingRepository.findInvoiceById>>
+  invoice: Awaited<ReturnType<typeof billingRepository.findHistoricalInvoiceById>>
 ) => {
   if (!invoice) throw new AppError("Invoice not found", 404);
   return invoice;
 };
 
 const presentInvoice = <T extends NonNullable<Awaited<
-  ReturnType<typeof billingRepository.findInvoiceById>
->>>(invoice: T) => ({
-  ...invoice,
-  taxableAmount: money(decimal(invoice.subtotal).sub(decimal(invoice.discountAmount))),
-  items: invoice.items.map((item) => ({
-    ...item,
-    lineTotal: item.lineSubtotal,
-  })),
-});
+  ReturnType<typeof billingRepository.findHistoricalInvoiceById>
+>>>(invoice: T) => {
+  const { replacementInvoice, ...invoiceFields } = invoice;
+  return {
+    ...invoiceFields,
+    replacementInvoiceId: replacementInvoice?.id ?? null,
+    taxableAmount: money(decimal(invoice.subtotal).sub(decimal(invoice.discountAmount))),
+    items: invoice.items.map((item) => ({
+      ...item,
+      lineTotal: item.lineSubtotal,
+    })),
+  };
+};
 
-const calculateDiscount = (
-  subtotal: Prisma.Decimal,
-  discount: NonNullable<Awaited<ReturnType<typeof billingRepository.findActiveDiscount>>>,
-) => {
-  const now = new Date();
+type ActiveDiscount = Awaited<ReturnType<typeof billingRepository.listActiveDiscounts>>[number];
+
+const discountEligibilityError = (discount: ActiveDiscount, now: Date) => {
   if (discount.validFrom && discount.validFrom > now) {
-    throw new AppError("Discount is not yet valid", 409);
+    return "Discount is not yet valid";
   }
   if (discount.validTo && discount.validTo < now) {
-    throw new AppError("Discount has expired", 409);
+    return "Discount has expired";
   }
 
   const value = decimal(discount.value);
   if (discount.type === "PERCENTAGE" && (value.lt(ZERO) || value.gt(100))) {
-    throw new AppError("Invalid percentage discount", 409);
+    return "Invalid percentage discount";
   }
   if (discount.type === "FLAT" && value.lt(ZERO)) {
-    throw new AppError("Invalid flat discount", 409);
+    return "Invalid flat discount";
   }
+  return null;
+};
 
+const calculateDiscount = (subtotal: Prisma.Decimal, discount: ActiveDiscount) => {
+  const error = discountEligibilityError(discount, new Date());
+  if (error) throw new AppError(error, 409);
+
+  const value = decimal(discount.value);
   const amount = discount.type === "PERCENTAGE"
     ? subtotal.mul(value).div(100)
     : value;
@@ -143,6 +169,7 @@ const calculateTotals = async (
   discountId: string | undefined,
   discountReason: string | undefined,
   tx: Prisma.TransactionClient,
+  taxSnapshot?: { taxId: string | null; taxRate: Prisma.Decimal },
 ) => {
   let discountAmount = ZERO;
   let taxId: string | null = null;
@@ -156,16 +183,21 @@ const calculateTotals = async (
     discountAmount = calculateDiscount(subtotal, discount);
   }
 
-  const activeTaxes = await billingRepository.findActiveTaxes(tx);
-  if (activeTaxes.length > 1) {
-    throw new AppError("Multiple active tax records create a configuration conflict", 409);
-  }
-  if (activeTaxes.length === 1) {
-    taxId = activeTaxes[0].id;
-    taxRate = decimal(activeTaxes[0].rate);
-    if (taxRate.lt(ZERO) || taxRate.gt(100)) {
-      throw new AppError("The active tax rate must be between 0 and 100", 409);
+  if (taxSnapshot) {
+    taxId = taxSnapshot.taxId;
+    taxRate = taxSnapshot.taxRate;
+  } else {
+    const activeTaxes = await billingRepository.findActiveTaxes(tx);
+    if (activeTaxes.length > 1) {
+      throw new AppError("Multiple active tax records create a configuration conflict", 409);
     }
+    if (activeTaxes.length === 1) {
+      taxId = activeTaxes[0].id;
+      taxRate = decimal(activeTaxes[0].rate);
+    }
+  }
+  if (taxRate.lt(ZERO) || taxRate.gt(100)) {
+    throw new AppError("The active tax rate must be between 0 and 100", 409);
   }
 
   const taxable = money(subtotal.sub(discountAmount));
@@ -183,7 +215,117 @@ const calculateTotals = async (
   };
 };
 
+const settleOrder = async (tx: Prisma.TransactionClient, orderId: string) => {
+  const order = await billingRepository.updateOrderStatus(tx, orderId, "PAID");
+  if (order.orderType !== "DINE_IN" || !order.tableId) return;
+
+  const [table] = await billingRepository.lockDiningTableById(tx, order.tableId);
+  if (!table || table.deletedAt !== null || table.status !== "OCCUPIED") return;
+
+  const activeOrder = await billingRepository.findActiveOrderOnTableForUpdate(
+    tx, order.tableId, order.id
+  );
+  if (!activeOrder) await billingRepository.updateTableStatus(tx, order.tableId, "AVAILABLE");
+};
+
+const snapshotOrderItems = (
+  order: NonNullable<Awaited<ReturnType<typeof billingRepository.findOrderWithItems>>>,
+) => {
+  let subtotal = ZERO;
+  const items = order.items.map((item) => {
+    const unitPrice = money(item.price);
+    const lineSubtotal = money(unitPrice.mul(item.quantity));
+    const modifierAmount = money(
+      item.modifiers.reduce(
+        (total, modifier) => total.add(decimal(modifier.priceAdjustment)),
+        ZERO
+      )
+    );
+    subtotal = add(subtotal, lineSubtotal);
+    return {
+      orderItemId: item.id,
+      variantId: item.variantId,
+      itemName: item.variant.menuItem.name,
+      variantName: item.variant.name,
+      quantity: item.quantity,
+      unitPrice,
+      modifierAmount,
+      lineSubtotal,
+    };
+  });
+  return { subtotal: money(subtotal), items };
+};
+
+const invoiceAuditSnapshot = (
+  invoice: NonNullable<Awaited<ReturnType<typeof billingRepository.findHistoricalInvoiceById>>>,
+): Prisma.InputJsonObject => ({
+  id: invoice.id,
+  orderId: invoice.orderId,
+  invoiceNumber: invoice.invoiceNumber,
+  status: invoice.status,
+  subtotal: invoice.subtotal.toString(),
+  taxRate: invoice.taxRate.toString(),
+  taxAmount: invoice.taxAmount.toString(),
+  discountAmount: invoice.discountAmount.toString(),
+  totalAmount: invoice.totalAmount.toString(),
+  amountPaid: invoice.amountPaid.toString(),
+  amountDue: invoice.amountDue.toString(),
+});
+
+const withLockedInvoice = async <T>(
+  invoiceId: string,
+  mutate: (tx: Prisma.TransactionClient, invoice: InvoiceRecord) => Promise<T>,
+) => {
+  // Resolve only the lock target outside the transaction. Under REPEATABLE READ
+  // an ordinary read before waiting on the order would pin a stale snapshot.
+  const target = await billingRepository.findInvoiceOrderId(prisma, invoiceId);
+  if (!target) throw new AppError("Invoice not found", 404);
+
+  return prisma.$transaction(async (tx) => {
+    await billingRepository.lockOrderById(tx, target.orderId);
+    const locked = await billingRepository.lockInvoiceById(tx, invoiceId);
+    if (!locked) throw new AppError("Invoice not found", 404);
+    if (locked.orderId !== target.orderId) {
+      throw new AppError("Invoice order changed during billing operation", 409);
+    }
+    // First consistent read: both locks are held, including through settlement.
+    const invoice = ensureActiveInvoice(await billingRepository.findHistoricalInvoiceById(tx, invoiceId));
+    return mutate(tx, invoice);
+  });
+};
+
+const ensureReplacementLineageIntegrity = async (
+  tx: Prisma.TransactionClient,
+  invoice: NonNullable<Awaited<ReturnType<typeof billingRepository.findHistoricalInvoiceById>>>,
+) => {
+  const seen = new Set([invoice.id]);
+  let predecessorId = invoice.replacesInvoiceId;
+  while (predecessorId) {
+    if (seen.has(predecessorId)) {
+      throw new AppError("Invoice replacement lineage contains a cycle", 409);
+    }
+    seen.add(predecessorId);
+    const predecessor = await billingRepository.findHistoricalInvoiceById(tx, predecessorId);
+    if (!predecessor) {
+      throw new AppError("Invoice replacement lineage is incomplete", 409);
+    }
+    if (predecessor.orderId !== invoice.orderId) {
+      throw new AppError("Replacement invoices must belong to the same order", 409);
+    }
+    predecessorId = predecessor.replacesInvoiceId;
+  }
+};
+
 export const billingService = {
+  async listDiscounts(actor: BillingActor) {
+    ensureDiscountAccess(actor);
+    const discounts = await billingRepository.listActiveDiscounts(prisma);
+    const now = new Date();
+    return discounts
+      .filter((discount) => discountEligibilityError(discount, now) === null)
+      .map(({ id, name, type, value }) => ({ id, name, type, value }));
+  },
+
   async listInvoices(
     actor: BillingActor,
     filters: ListInvoicesFilters
@@ -227,31 +369,37 @@ export const billingService = {
   async getInvoice(actor: BillingActor, invoiceId: string) {
     ensureReadAccess(actor);
     return presentInvoice(
-      ensureActiveInvoice(await billingRepository.findInvoiceById(prisma, invoiceId))
+      ensureActiveInvoice(await billingRepository.findHistoricalInvoiceById(prisma, invoiceId))
     );
   },
 
   async getInvoiceByOrderId(actor: BillingActor, orderId: string) {
     ensureReadAccess(actor);
+    const current = await billingRepository.findCurrentInvoiceByOrderId(prisma, orderId);
     return presentInvoice(
-      ensureActiveInvoice(await billingRepository.findInvoiceByOrderId(prisma, orderId))
+      ensureActiveInvoice(
+        current ??
+          await billingRepository.findLatestUnreplacedVoidedInvoiceByOrderId(prisma, orderId)
+      )
     );
   },
 
   async getPaymentHistory(actor: BillingActor, invoiceId: string) {
     ensureReadAccess(actor);
-    ensureActiveInvoice(await billingRepository.findInvoiceById(prisma, invoiceId));
+    ensureActiveInvoice(await billingRepository.findHistoricalInvoiceById(prisma, invoiceId));
     return billingRepository.findPaymentsByInvoiceId(prisma, invoiceId);
   },
 
   async getInvoiceSummary(actor: BillingActor, invoiceId: string) {
     ensureReadAccess(actor);
     const invoice = ensureActiveInvoice(
-      await billingRepository.findInvoiceById(prisma, invoiceId)
+      await billingRepository.findHistoricalInvoiceById(prisma, invoiceId)
     );
     return {
       invoiceId: invoice.id,
       invoiceNumber: invoice.invoiceNumber,
+      replacesInvoiceId: invoice.replacesInvoiceId,
+      replacementInvoiceId: invoice.replacementInvoice?.id ?? null,
       status: invoice.status,
       subtotal: invoice.subtotal,
       discountAmount: invoice.discountAmount,
@@ -277,32 +425,12 @@ export const billingService = {
         throw new AppError("Only COMPLETED orders can be invoiced", 409);
       }
 
-      const existing = await billingRepository.findInvoiceByOrderId(tx, input.orderId);
+      // Creation and recovery share the order lock. Even a void consumes the
+      // initial creation path permanently, regardless of the recovery flag.
+      const existing = await billingRepository.findInitialInvoiceDuplicate(tx, input.orderId);
       if (existing) throw new AppError("Invoice already exists for this order", 409);
 
-      let subtotal = ZERO;
-      const itemData = order.items.map((item) => {
-        const unitPrice = money(item.price);
-        const lineSubtotal = money(unitPrice.mul(item.quantity));
-        const modifierAmount = money(
-          item.modifiers.reduce(
-            (total, modifier) => total.add(decimal(modifier.priceAdjustment)),
-            ZERO
-          )
-        );
-        subtotal = add(subtotal, lineSubtotal);
-        return {
-          orderItemId: item.id,
-          variantId: item.variantId,
-          itemName: item.variant.menuItem.name,
-          variantName: item.variant.name,
-          quantity: item.quantity,
-          unitPrice,
-          modifierAmount,
-          lineSubtotal,
-        };
-      });
-      subtotal = money(subtotal);
+      const { subtotal, items: itemData } = snapshotOrderItems(order);
 
       const totals = await calculateTotals(
         subtotal,
@@ -311,6 +439,7 @@ export const billingService = {
         tx
       );
       const amountDue = totals.total;
+      const status = amountDue.eq(ZERO) ? "PAID" : "OPEN";
 
       let invoice: Awaited<ReturnType<typeof billingRepository.createInvoice>> | undefined;
       for (let attempt = 0; attempt < 5 && !invoice; attempt += 1) {
@@ -320,7 +449,7 @@ export const billingService = {
             discountId: totals.discountId,
             taxId: totals.taxId,
             invoiceNumber: generateInvoiceNumber(),
-            status: "OPEN",
+            status,
             subtotal,
             taxAmount: totals.taxAmount,
             discountAmount: totals.discountAmount,
@@ -334,9 +463,11 @@ export const billingService = {
           });
         } catch (error) {
           if (!isUniqueConstraintError(error)) throw error;
-          if (await billingRepository.findInvoiceByOrderId(tx, order.id)) {
+          const target = uniqueConstraintTarget(error);
+          if (target === "invoice_nonVoidOrderId_key") {
             throw new AppError("Invoice already exists for this order", 409);
           }
+          if (target !== "invoice_invoiceNumber_key") throw error;
         }
       }
       if (!invoice) {
@@ -347,9 +478,123 @@ export const billingService = {
         ...item,
         invoiceId: invoice.id,
       })));
-      return ensureActiveInvoice(await billingRepository.findInvoiceById(tx, invoice.id));
+      if (status === "PAID") await settleOrder(tx, order.id);
+      return ensureActiveInvoice(await billingRepository.findHistoricalInvoiceById(tx, invoice.id));
     });
     return presentInvoice(invoice);
+  },
+
+  async reissueInvoice(actor: BillingActor, invoiceId: string, input: ReissueInvoiceInput) {
+    ensureReissueAccess(actor);
+    ensureReissueEnabled();
+
+    return withLockedInvoice(invoiceId, async (tx, predecessor) => {
+      if (predecessor.status !== "VOID") {
+        throw new AppError("Only voided invoices can be reissued", 409);
+      }
+      if (!decimal(predecessor.amountPaid).eq(ZERO) || predecessor.payments.length > 0) {
+        throw new AppError("Invoices with payment activity cannot be reissued", 409);
+      }
+      if (await billingRepository.findReplacementInvoiceByPredecessorId(tx, predecessor.id)) {
+        throw new AppError("Invoice has already been reissued", 409);
+      }
+      await ensureReplacementLineageIntegrity(tx, predecessor);
+      const latestUnreplacedVoid =
+        await billingRepository.findLatestUnreplacedVoidedInvoiceByOrderId(tx, predecessor.orderId);
+      if (!latestUnreplacedVoid || latestUnreplacedVoid.id !== predecessor.id) {
+        throw new AppError("Only the latest unreplaced void invoice can be reissued", 409);
+      }
+
+      const order = ensureActiveOrder(
+        await billingRepository.findOrderWithItems(tx, predecessor.orderId)
+      );
+      if (order.id !== predecessor.orderId || order.status !== "COMPLETED") {
+        throw new AppError("Only invoices for completed orders can be reissued", 409);
+      }
+      if (await billingRepository.findCurrentInvoiceByOrderId(tx, order.id)) {
+        throw new AppError("A current invoice already exists for this order", 409);
+      }
+
+      const { discountId, discountReason } = input;
+      if (discountId && !discountReason) {
+        throw new AppError("Discount reason is required", 400);
+      }
+      if (!discountId && discountReason) {
+        throw new AppError("A discount is required when providing a discount reason", 400);
+      }
+
+      const { subtotal, items: itemData } = snapshotOrderItems(order);
+      const totals = await calculateTotals(
+        subtotal,
+        discountId ?? undefined,
+        discountReason ?? undefined,
+        tx,
+        { taxId: predecessor.taxId, taxRate: decimal(predecessor.taxRate) }
+      );
+      const status = totals.total.eq(ZERO) ? "PAID" : "OPEN";
+
+      let replacement: Awaited<ReturnType<typeof billingRepository.createInvoice>> | undefined;
+      for (let attempt = 0; attempt < 5 && !replacement; attempt += 1) {
+        try {
+          replacement = await billingRepository.createInvoice(tx, {
+            orderId: order.id,
+            replacesInvoiceId: predecessor.id,
+            discountId: totals.discountId,
+            taxId: totals.taxId,
+            invoiceNumber: generateInvoiceNumber(),
+            status,
+            subtotal,
+            taxAmount: totals.taxAmount,
+            discountAmount: totals.discountAmount,
+            totalAmount: totals.total,
+            amountPaid: ZERO,
+            amountDue: totals.total,
+            changeAmount: ZERO,
+            discountReason: totals.discountReason,
+            taxRate: money(predecessor.taxRate),
+            createdById: actor.id,
+          });
+        } catch (error) {
+          if (!isUniqueConstraintError(error)) throw error;
+          const target = uniqueConstraintTarget(error);
+          if (target === "invoice_invoiceNumber_key") continue;
+          if (target === "invoice_nonVoidOrderId_key") {
+            throw new AppError("A current invoice already exists for this order", 409);
+          }
+          if (target === "invoice_replacesInvoiceId_key") {
+            throw new AppError("Invoice has already been reissued", 409);
+          }
+          throw error;
+        }
+      }
+      if (!replacement) {
+        throw new AppError("Could not allocate a unique invoice number", 503);
+      }
+      const savedReplacement = replacement;
+
+      await billingRepository.createInvoiceItems(tx, itemData.map((item) => ({
+        ...item,
+        invoiceId: savedReplacement.id,
+      })));
+      await billingRepository.createInvoiceReissuedAudit(tx, {
+        employeeId: actor.id,
+        action: "INVOICE_REISSUED",
+        entityType: "INVOICE",
+        entityId: savedReplacement.id,
+        oldValue: invoiceAuditSnapshot(predecessor),
+        newValue: {
+          ...invoiceAuditSnapshot(savedReplacement),
+          recoveryReason: input.recoveryReason,
+        },
+      });
+      if (status === "PAID") await settleOrder(tx, order.id);
+
+      return presentInvoice(
+        ensureActiveInvoice(
+          await billingRepository.findHistoricalInvoiceById(tx, savedReplacement.id)
+        )
+      );
+    });
   },
 
   async updateInvoice(actor: BillingActor, invoiceId: string, input: UpdateInvoiceInput) {
@@ -358,9 +603,7 @@ export const billingService = {
       ensureDiscountAccess(actor);
     }
 
-    return prisma.$transaction(async (tx) => {
-      await billingRepository.lockInvoiceById(tx, invoiceId);
-      const invoice = ensureActiveInvoice(await billingRepository.findInvoiceById(tx, invoiceId));
+    return withLockedInvoice(invoiceId, async (tx, invoice) => {
       if (invoice.status !== "OPEN") {
         throw new AppError("Only OPEN invoices can be edited", 409);
       }
@@ -380,10 +623,19 @@ export const billingService = {
         decimal(invoice.subtotal),
         nextDiscountId ?? undefined,
         nextDiscountReason ?? undefined,
-        tx
+        tx,
+        invoice.replacesInvoiceId
+          ? { taxId: invoice.taxId, taxRate: decimal(invoice.taxRate) }
+          : undefined
       );
 
-      return presentInvoice(await billingRepository.updateInvoice(tx, invoice.id, {
+      const settle = totals.total.eq(ZERO);
+      if (settle && (!invoice.amountPaid.eq(ZERO) || invoice.payments.length > 0)) {
+        throw new AppError("Cannot settle a zero-total invoice with prior payments", 409);
+      }
+
+      const updated = await billingRepository.updateInvoice(tx, invoice.id, {
+        ...(settle ? { status: "PAID", changeAmount: ZERO } : {}),
         discountId: totals.discountId,
         taxId: totals.taxId,
         taxAmount: totals.taxAmount,
@@ -392,7 +644,9 @@ export const billingService = {
         amountDue: totals.total,
         taxRate: totals.taxRate,
         discountReason: totals.discountReason,
-      }));
+      });
+      if (settle) await settleOrder(tx, invoice.orderId);
+      return presentInvoice(updated);
     });
   },
 
@@ -401,14 +655,12 @@ export const billingService = {
     const amount = money(input.amount);
     if (amount.lte(ZERO)) throw new AppError("Amount must be greater than 0", 400);
 
-    return prisma.$transaction(async (tx) => {
-      await billingRepository.lockInvoiceById(tx, invoiceId);
+    return withLockedInvoice(invoiceId, async (tx, invoice) => {
       const existingPayment = await billingRepository.findPaymentByIdempotencyKey(tx, input.idempotencyKey);
       if (existingPayment) {
         return ensureIdempotentPayment(existingPayment, invoiceId, input, amount);
       }
 
-      const invoice = ensureActiveInvoice(await billingRepository.findInvoiceById(tx, invoiceId));
       if (invoice.status !== "OPEN" && invoice.status !== "PARTIALLY_PAID") {
         throw new AppError("Payments are not allowed for this invoice", 409);
       }
@@ -449,19 +701,7 @@ export const billingService = {
         changeAmount: ZERO,
       });
 
-      if (status === "PAID") {
-        await billingRepository.updateOrderStatus(tx, invoice.orderId, "PAID");
-        const order = await billingRepository.findOrderWithItems(tx, invoice.orderId);
-        if (order?.orderType === "DINE_IN" && order.tableId) {
-          const [table] = await billingRepository.lockDiningTableById(tx, order.tableId);
-          if (table && table.deletedAt === null && table.status === "OCCUPIED") {
-            const activeOrder = await billingRepository.findActiveOrderOnTableForUpdate(
-              tx, order.tableId, order.id
-            );
-            if (!activeOrder) await billingRepository.updateTableStatus(tx, order.tableId, "AVAILABLE");
-          }
-        }
-      }
+      if (status === "PAID") await settleOrder(tx, invoice.orderId);
 
       return payment;
     });
@@ -470,9 +710,7 @@ export const billingService = {
   async voidInvoice(actor: BillingActor, invoiceId: string, input: VoidInvoiceInput) {
     ensureVoidAccess(actor);
 
-    return prisma.$transaction(async (tx) => {
-      await billingRepository.lockInvoiceById(tx, invoiceId);
-      const invoice = ensureActiveInvoice(await billingRepository.findInvoiceById(tx, invoiceId));
+    return withLockedInvoice(invoiceId, async (tx, invoice) => {
       if (invoice.status !== "OPEN") {
         throw new AppError("Only OPEN invoices can be voided", 409);
       }

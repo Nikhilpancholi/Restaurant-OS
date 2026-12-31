@@ -7,6 +7,11 @@ export type CreateInvoiceInput = {
   discountId?: string;
   discountReason?: string;
 };
+export type ReissueInvoiceInput = {
+  recoveryReason: string;
+  discountId?: string | null;
+  discountReason?: string | null;
+};
 export type UpdateInvoiceInput = {
   discountId?: string | null;
   discountReason?: string | null;

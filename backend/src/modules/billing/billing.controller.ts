@@ -11,6 +11,11 @@ const actor = (req: Request) => {
   if (!req.authenticatedEmployee) throw new AppError("Unauthorized", 401);
   return req.authenticatedEmployee;
 };
+export const listDiscounts = asyncHandler(async (req, res) => {
+  res.status(200).json(new ApiResponse("Discounts fetched successfully", {
+    discounts: await billingService.listDiscounts(actor(req)),
+  }));
+});
 export const listInvoices = asyncHandler(async (req, res) => {
   const { query } = getValidatedData<z.output<typeof v.invoiceListSchema>>(res, ["query"]);
   res.status(200).json(new ApiResponse("Invoices fetched successfully", {
@@ -63,5 +68,11 @@ export const voidInvoice = asyncHandler(async (req, res) => {
   const { params, body } = getValidatedData<z.output<typeof v.voidInvoiceSchema>>(res, ["params", "body"]);
   res.status(200).json(new ApiResponse("Invoice voided successfully", {
     invoice: await billingService.voidInvoice(actor(req), params.id, body),
+  }));
+});
+export const reissueInvoice = asyncHandler(async (req, res) => {
+  const { params, body } = getValidatedData<z.output<typeof v.reissueInvoiceSchema>>(res, ["params", "body"]);
+  res.status(201).json(new ApiResponse("Invoice reissued successfully", {
+    invoice: await billingService.reissueInvoice(actor(req), params.id, body),
   }));
 });
