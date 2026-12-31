@@ -9,6 +9,7 @@ import { EMPLOYEE_ROLES } from "./employee.constants";
 import {
   createEmployee,
   getEmployeeById,
+  listAssignableRoles,
   listEmployees,
   updateEmployee,
   updateEmployeeStatus,
@@ -43,6 +44,7 @@ const requireEmployeeManagementAccess: RequestHandler = (
 router.use(requireAuth, requireEmployeeManagementAccess);
 
 router.get("/", validate(listEmployeesSchema), listEmployees);
+router.get("/assignable-roles", listAssignableRoles);
 router.get("/:id", validate(employeeIdParamSchema), getEmployeeById);
 router.post("/", validate(createEmployeeSchema), createEmployee);
 router.patch("/:id", validate(updateEmployeeSchema), updateEmployee);

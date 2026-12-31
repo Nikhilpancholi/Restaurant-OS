@@ -1,4 +1,5 @@
 export const EMPLOYEE_MESSAGES = {
+  assignableRolesSuccess: "Assignable roles fetched successfully",
   listSuccess: "Employees fetched successfully",
   getSuccess: "Employee fetched successfully",
   createSuccess: "Employee created successfully",

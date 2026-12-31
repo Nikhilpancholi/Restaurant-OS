@@ -75,9 +75,17 @@ export const employeeRepository = {
     });
   },
 
+  findRoles(client: PrismaClientLike) {
+    return client.role.findMany({
+      where: { deletedAt: null },
+      orderBy: { name: "asc" },
+      select: roleSelect,
+    });
+  },
+
   findRoleById(client: PrismaClientLike, id: string) {
     return client.role.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       select: roleSelect,
     });
   },

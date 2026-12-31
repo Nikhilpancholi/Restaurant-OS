@@ -12,6 +12,7 @@ import type {
   EmployeeActor,
   EmployeeListMeta,
   EmployeeListResponse,
+  EmployeeRoleResponse,
   ListEmployeesInput,
   SafeEmployeeResponse,
   UpdateEmployeeInput,
@@ -104,17 +105,32 @@ const ensureUniqueEmail = async (
   }
 };
 
-const ensureRoleExists = async (roleId: string) => {
+const canAssignRole = (actor: EmployeeActor, roleName: string) =>
+  actor.role.name === EMPLOYEE_ROLES.ADMIN ||
+  (actor.role.name === EMPLOYEE_ROLES.MANAGER && roleName !== EMPLOYEE_ROLES.ADMIN);
+
+const ensureAssignableRole = async (actor: EmployeeActor, roleId: string) => {
   const role = await employeeRepository.findRoleById(prisma, roleId);
 
   if (!role) {
     throw new AppError("Role not found", 404);
   }
 
+  if (!canAssignRole(actor, role.name)) {
+    throw new AppError("Forbidden", 403);
+  }
+
   return role;
 };
 
 export const employeeService = {
+  async listAssignableRoles(actor: EmployeeActor): Promise<EmployeeRoleResponse[]> {
+    ensureManagementAccess(actor);
+
+    const roles = await employeeRepository.findRoles(prisma);
+    return roles.filter((role) => canAssignRole(actor, role.name));
+  },
+
   async listEmployees(
     actor: EmployeeActor,
     filters: ListEmployeesInput
@@ -170,14 +186,7 @@ export const employeeService = {
   ): Promise<SafeEmployeeResponse> {
     ensureManagementAccess(actor);
 
-    const role = await ensureRoleExists(input.roleId);
-
-    if (
-      actor.role.name === EMPLOYEE_ROLES.MANAGER &&
-      role.name === EMPLOYEE_ROLES.ADMIN
-    ) {
-      throw new AppError("Forbidden", 403);
-    }
+    const role = await ensureAssignableRole(actor, input.roleId);
 
     await ensureUniqueEmail(normalizeEmail(input.email));
 
@@ -236,15 +245,7 @@ export const employeeService = {
     }
 
     if (input.roleId !== undefined) {
-      const nextRole = await ensureRoleExists(input.roleId);
-
-      if (
-        actor.role.name === EMPLOYEE_ROLES.MANAGER &&
-        nextRole.name === EMPLOYEE_ROLES.ADMIN
-      ) {
-        throw new AppError("Forbidden", 403);
-      }
-
+      const nextRole = await ensureAssignableRole(actor, input.roleId);
       updateData.roleId = nextRole.id;
     }
 

@@ -24,6 +24,13 @@ const getAuthenticatedEmployee = (req: Request) => {
   return req.authenticatedEmployee;
 };
 
+export const listAssignableRoles = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const roles = await employeeService.listAssignableRoles(actor);
+
+  res.status(200).json(new ApiResponse(EMPLOYEE_MESSAGES.assignableRolesSuccess, { roles }));
+});
+
 export const listEmployees = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
   const { query } = getValidatedData<z.output<typeof listEmployeesSchema>>(res);
