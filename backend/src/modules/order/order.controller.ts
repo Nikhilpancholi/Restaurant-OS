@@ -9,6 +9,7 @@ import { getValidatedData } from "../../middlewares/validate.middleware";
 import { orderService } from "./order.service";
 import {
   createOrderSchema,
+  listDeletedOrdersSchema,
   listOrdersSchema,
   orderIdParamSchema,
   updateOrderSchema,
@@ -29,6 +30,13 @@ export const listOrders = asyncHandler(async (req: Request, res: Response) => {
   const result = await orderService.listOrders(actor, query);
 
   res.status(200).json(new ApiResponse("Orders fetched successfully", result));
+});
+
+export const listDeletedOrders = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const { query } = getValidatedData<z.output<typeof listDeletedOrdersSchema>>(res, ["query"]);
+  const result = await orderService.listDeletedOrders(actor, query);
+  res.status(200).json(new ApiResponse("Deleted orders fetched successfully", result));
 });
 
 export const getOrderById = asyncHandler(async (req: Request, res: Response) => {

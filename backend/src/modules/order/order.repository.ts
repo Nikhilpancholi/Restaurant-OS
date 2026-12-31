@@ -113,6 +113,14 @@ const orderSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
+const deletedOrderSelect = {
+  id: true,
+  orderType: true,
+  status: true,
+  createdAt: true,
+  deletedAt: true,
+} satisfies Prisma.OrderSelect;
+
 export type OrderRecord = Prisma.OrderGetPayload<{
   select: typeof orderSelect;
 }>;
@@ -169,6 +177,23 @@ export const orderRepository = {
         createdAt: "desc",
       },
       select: orderSelect,
+    });
+  },
+
+  findDeletedOrders(
+    client: PrismaClientLike,
+    args: {
+      where: Prisma.OrderWhereInput;
+      skip: number;
+      take: number;
+    }
+  ) {
+    return client.order.findMany({
+      where: args.where,
+      skip: args.skip,
+      take: args.take,
+      orderBy: { createdAt: "desc" },
+      select: deletedOrderSelect,
     });
   },
 

@@ -31,6 +31,20 @@ const kitchenTicketSelect = {
           id: true,
           quantity: true,
           notes: true,
+          modifiers: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true,
+              modifierId: true,
+              priceAdjustment: true,
+              modifier: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
           variant: {
             select: {
               id: true,

@@ -45,6 +45,10 @@ const ORDER_TYPES = ["DINE_IN", "TAKEAWAY", "DELIVERY"] as const;
 const ORDER_TERMINAL_STATUSES: ReadonlySet<OrderStatusValue> = new Set([
   "CANCELLED",
 ]);
+const ORDER_STATUSES_EXCLUDED_FROM_TABLE_RELEASE: OrderStatusValue[] = [
+  "PAID",
+  "CANCELLED",
+];
 
 const ORDER_STATUS_TRANSITIONS: Record<OrderStatusValue, readonly OrderStatusValue[]> = {
   PENDING: ["ACCEPTED", "CANCELLED"],
@@ -423,6 +427,56 @@ export const orderService = {
     };
   },
 
+  async listDeletedOrders(
+    actor: OrderActor,
+    filters: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: OrderStatusValue;
+      orderType?: OrderTypeValue;
+      tableId?: string;
+      customerId?: string;
+      employeeId?: string;
+    } = {}
+  ) {
+    ensureRestoreAccess(actor);
+
+    const page = normalizePage(filters.page);
+    const limit = normalizeLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.OrderWhereInput = {
+      deletedAt: { not: null },
+      ...(filters.search ? { id: { contains: filters.search } } : {}),
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.orderType ? { orderType: filters.orderType } : {}),
+      ...(filters.tableId ? { tableId: filters.tableId } : {}),
+      ...(filters.customerId ? { customerId: filters.customerId } : {}),
+      ...(filters.employeeId ? { employeeId: filters.employeeId } : {}),
+    };
+
+    const [total, orders] = await prisma.$transaction([
+      orderRepository.countOrders(prisma, where),
+      orderRepository.findDeletedOrders(prisma, { where, skip, take: limit }),
+    ]);
+
+    return {
+      data: orders.map(({ id, orderType, status, createdAt, deletedAt }) => ({
+        id,
+        orderType,
+        status,
+        createdAt,
+        deletedAt,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
   async getOrderById(actor: OrderActor, id: string) {
     ensureReadAccess(actor);
 
@@ -582,7 +636,7 @@ export const orderService = {
             where: {
               tableId: updatedOrder.tableId,
               deletedAt: null,
-              status: { notIn: Array.from(ORDER_TERMINAL_STATUSES) },
+              status: { notIn: ORDER_STATUSES_EXCLUDED_FROM_TABLE_RELEASE },
               id: { not: updatedOrder.id },
             },
             skip: 0,
@@ -624,7 +678,7 @@ export const orderService = {
               tableId: deletableOrder.tableId,
               deletedAt: null,
               status: {
-                notIn: Array.from(ORDER_TERMINAL_STATUSES),
+                notIn: ORDER_STATUSES_EXCLUDED_FROM_TABLE_RELEASE,
               },
               id: {
                 not: deletableOrder.id,

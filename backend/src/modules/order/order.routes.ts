@@ -7,6 +7,7 @@ import {
   createOrder,
   deleteOrder,
   getOrderById,
+  listDeletedOrders,
   listOrders,
   restoreOrder,
   updateOrder,
@@ -14,6 +15,7 @@ import {
 } from "./order.controller";
 import {
   createOrderSchema,
+  listDeletedOrdersSchema,
   listOrdersSchema,
   orderIdParamSchema,
   restoreOrderSchema,
@@ -26,6 +28,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/", validate(listOrdersSchema), listOrders);
+router.get("/deleted", validate(listDeletedOrdersSchema), listDeletedOrders);
 router.get("/:id", validate(orderIdParamSchema), getOrderById);
 router.post("/", validate(createOrderSchema), createOrder);
 router.patch("/:id", validate(updateOrderSchema), updateOrder);

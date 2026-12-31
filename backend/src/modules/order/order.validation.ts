@@ -12,9 +12,11 @@ export const ORDER_STATUSES = [
   "COMPLETED",
   "CANCELLED",
 ] as const;
+export const ORDER_LIST_STATUSES = [...ORDER_STATUSES, "PAID"] as const;
 
 export const orderTypeSchema = z.enum(ORDER_TYPES);
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
+export const orderListStatusSchema = z.enum(ORDER_LIST_STATUSES);
 
 const nonEmptyStringSchema = (fieldName: string) =>
   z.string().trim().min(1, `${fieldName} is required`);
@@ -25,7 +27,22 @@ export const listOrdersSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
-    status: orderStatusSchema.optional(),
+    status: orderListStatusSchema.optional(),
+    orderType: orderTypeSchema.optional(),
+    tableId: nonEmptyStringSchema("Table ID").optional(),
+    customerId: nonEmptyStringSchema("Customer ID").optional(),
+    employeeId: nonEmptyStringSchema("Employee ID").optional(),
+  }).strict(),
+}).strict();
+
+export const listDeletedOrdersSchema = z.object({
+  params: optionalStrictObject,
+  body: optionalStrictObject,
+  query: z.object({
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    search: z.string().trim().min(1).max(128).optional(),
+    status: orderListStatusSchema.optional(),
     orderType: orderTypeSchema.optional(),
     tableId: nonEmptyStringSchema("Table ID").optional(),
     customerId: nonEmptyStringSchema("Customer ID").optional(),

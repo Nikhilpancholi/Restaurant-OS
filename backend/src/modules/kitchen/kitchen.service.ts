@@ -22,6 +22,12 @@ const ensureKitchenAccess = (actor: KitchenActor) => {
 };
 
 type KitchenWorkflowStatus = "PENDING" | "PREPARING" | "READY";
+const KITCHEN_QUEUE_EXCLUDED_ORDER_STATUSES = [
+  "SERVED",
+  "COMPLETED",
+  "PAID",
+  "CANCELLED",
+] as const;
 
 const ensureStatus = (status: string): KitchenWorkflowStatus => {
   if (!KITCHEN_TICKET_STATUSES.includes(status as KitchenTicketStatus)) {
@@ -100,6 +106,8 @@ export const kitchenService = {
     const orderWhere = {
       ...(filters.orderType ? { orderType: filters.orderType } : {}),
       ...(filters.tableId ? { tableId: filters.tableId } : {}),
+      deletedAt: null,
+      status: { notIn: [...KITCHEN_QUEUE_EXCLUDED_ORDER_STATUSES] },
     };
     const where = {
       status: filters.status ?? { not: "SERVED" as const },
