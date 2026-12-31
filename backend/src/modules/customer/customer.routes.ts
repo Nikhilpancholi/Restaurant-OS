@@ -7,6 +7,7 @@ import {
   createCustomer,
   deleteCustomer,
   getCustomerById,
+  listDeletedCustomers,
   listCustomers,
   restoreCustomer,
   updateCustomer,
@@ -14,6 +15,7 @@ import {
 import {
   createCustomerSchema,
   customerIdParamSchema,
+  deletedCustomersSchema,
   listCustomersSchema,
   restoreCustomerSchema,
   updateCustomerSchema,
@@ -24,6 +26,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/", validate(listCustomersSchema), listCustomers);
+router.get("/deleted", validate(deletedCustomersSchema), listDeletedCustomers);
 router.get("/:id", validate(customerIdParamSchema), getCustomerById);
 router.post("/", validate(createCustomerSchema), createCustomer);
 router.patch("/:id", validate(updateCustomerSchema), updateCustomer);

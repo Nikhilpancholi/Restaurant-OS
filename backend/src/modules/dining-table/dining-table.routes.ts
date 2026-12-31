@@ -7,6 +7,7 @@ import {
   createDiningTable,
   deleteDiningTable,
   getDiningTableById,
+  listDeletedDiningTables,
   listDiningTables,
   restoreDiningTable,
   updateDiningTable,
@@ -26,6 +27,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/", validate(listDiningTablesSchema), listDiningTables);
+router.get("/deleted", validate(listDiningTablesSchema), listDeletedDiningTables);
 router.get("/:id", validate(diningTableIdParamSchema), getDiningTableById);
 router.post("/", validate(createDiningTableSchema), createDiningTable);
 router.patch("/:id", validate(updateDiningTableSchema), updateDiningTable);

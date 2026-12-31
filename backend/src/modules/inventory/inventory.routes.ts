@@ -14,6 +14,7 @@ router.patch("/units/:id", validate(v.updateUnitSchema), c.updateUnit);
 router.delete("/units/:id", validate(v.unitIdSchema), c.deleteUnit);
 
 router.get("/ingredients", validate(v.ingredientListSchema), c.listIngredients);
+router.get("/ingredients/deleted", validate(v.deletedIngredientListSchema), c.listDeletedIngredients);
 router.get("/ingredients/:id", validate(v.ingredientIdSchema), c.getIngredient);
 router.post("/ingredients", validate(v.createIngredientSchema), c.createIngredient);
 router.patch("/ingredients/:id", validate(v.updateIngredientSchema), c.updateIngredient);
@@ -21,6 +22,7 @@ router.delete("/ingredients/:id", validate(v.ingredientIdSchema), c.deleteIngred
 router.patch("/ingredients/:id/restore", validate(v.ingredientIdSchema), c.restoreIngredient);
 
 router.get("/suppliers", validate(v.supplierListSchema), c.listSuppliers);
+router.get("/suppliers/deleted", validate(v.deletedSupplierListSchema), c.listDeletedSuppliers);
 router.get("/suppliers/:id", validate(v.supplierIdSchema), c.getSupplier);
 router.post("/suppliers", validate(v.createSupplierSchema), c.createSupplier);
 router.patch("/suppliers/:id", validate(v.updateSupplierSchema), c.updateSupplier);
@@ -28,10 +30,12 @@ router.delete("/suppliers/:id", validate(v.supplierIdSchema), c.deleteSupplier);
 router.patch("/suppliers/:id/restore", validate(v.supplierIdSchema), c.restoreSupplier);
 
 router.get("/recipes", validate(v.recipeListSchema), c.listRecipes);
+router.get("/recipes/deleted", validate(v.deletedRecipeListSchema), c.listDeletedRecipes);
 router.get("/recipes/:id", validate(v.recipeIdSchema), c.getRecipe);
 router.post("/recipes", validate(v.createRecipeSchema), c.createRecipe);
 router.patch("/recipes/:id", validate(v.updateRecipeSchema), c.updateRecipe);
 router.delete("/recipes/:id", validate(v.recipeIdSchema), c.deleteRecipe);
+router.patch("/recipes/:id/restore", validate(v.recipeIdSchema), c.restoreRecipe);
 
 router.get("/stock", validate(v.stockListSchema), c.listStock);
 router.get("/stock/:id", validate(v.ingredientIdSchema), c.getStock);

@@ -35,6 +35,7 @@ export const updateUnit = asyncHandler(async (req, res) => response(res, 200, IN
 export const deleteUnit = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.deleted, await inventoryService.deleteUnit(actor(req), id(res, v.unitIdSchema))));
 
 export const listIngredients = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listIngredients(actor(req), listInput(res, v.ingredientListSchema))));
+export const listDeletedIngredients = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listDeletedIngredients(actor(req), listInput(res, v.deletedIngredientListSchema))));
 export const getIngredient = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.fetched, { ingredient: await inventoryService.getIngredient(actor(req), id(res, v.ingredientIdSchema)) }));
 export const createIngredient = asyncHandler(async (req, res) => response(res, 201, INVENTORY_MESSAGES.created, { ingredient: await inventoryService.createIngredient(actor(req), body(res, v.createIngredientSchema)) }));
 export const updateIngredient = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.updated, { ingredient: await inventoryService.updateIngredient(actor(req), id(res, v.updateIngredientSchema), body(res, v.updateIngredientSchema)) }));
@@ -42,6 +43,7 @@ export const deleteIngredient = asyncHandler(async (req, res) => response(res, 2
 export const restoreIngredient = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.restored, { ingredient: await inventoryService.restoreIngredient(actor(req), id(res, v.ingredientIdSchema)) }));
 
 export const listSuppliers = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listSuppliers(actor(req), listInput(res, v.supplierListSchema))));
+export const listDeletedSuppliers = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listDeletedSuppliers(actor(req), listInput(res, v.deletedSupplierListSchema))));
 export const getSupplier = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.fetched, { supplier: await inventoryService.getSupplier(actor(req), id(res, v.supplierIdSchema)) }));
 export const createSupplier = asyncHandler(async (req, res) => response(res, 201, INVENTORY_MESSAGES.created, { supplier: await inventoryService.createSupplier(actor(req), body(res, v.createSupplierSchema)) }));
 export const updateSupplier = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.updated, { supplier: await inventoryService.updateSupplier(actor(req), id(res, v.updateSupplierSchema), body(res, v.updateSupplierSchema)) }));
@@ -49,10 +51,12 @@ export const deleteSupplier = asyncHandler(async (req, res) => response(res, 200
 export const restoreSupplier = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.restored, { supplier: await inventoryService.restoreSupplier(actor(req), id(res, v.supplierIdSchema)) }));
 
 export const listRecipes = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listRecipes(actor(req), listInput(res, v.recipeListSchema))));
+export const listDeletedRecipes = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listDeletedRecipes(actor(req), listInput(res, v.deletedRecipeListSchema))));
 export const getRecipe = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.fetched, { recipe: await inventoryService.getRecipe(actor(req), id(res, v.recipeIdSchema)) }));
 export const createRecipe = asyncHandler(async (req, res) => response(res, 201, INVENTORY_MESSAGES.created, { recipe: await inventoryService.createRecipe(actor(req), body(res, v.createRecipeSchema)) }));
 export const updateRecipe = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.updated, { recipe: await inventoryService.updateRecipe(actor(req), id(res, v.updateRecipeSchema), body(res, v.updateRecipeSchema)) }));
 export const deleteRecipe = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.deleted, { recipe: await inventoryService.deleteRecipe(actor(req), id(res, v.recipeIdSchema)) }));
+export const restoreRecipe = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.restored, { recipe: await inventoryService.restoreRecipe(actor(req), id(res, v.recipeIdSchema)) }));
 
 export const listStock = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.listed, await inventoryService.listStock(actor(req), listInput(res, v.stockListSchema))));
 export const getStock = asyncHandler(async (req, res) => response(res, 200, INVENTORY_MESSAGES.fetched, { stock: await inventoryService.getStock(actor(req), id(res, v.ingredientIdSchema)) }));

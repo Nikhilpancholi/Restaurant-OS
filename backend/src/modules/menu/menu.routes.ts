@@ -20,6 +20,11 @@ import {
   getMenuModifierGroupById,
   getMenuVariantById,
   listMenuCategories,
+  listDeletedMenuCategories,
+  listDeletedMenuItems,
+  listDeletedMenuModifierGroups,
+  listDeletedMenuModifiers,
+  listDeletedMenuVariants,
   listMenuItems,
   listMenuModifierGroups,
   listMenuModifiers,
@@ -43,6 +48,11 @@ import {
   createMenuModifierGroupSchema,
   createMenuModifierSchema,
   createMenuVariantSchema,
+  deletedMenuCategoriesSchema,
+  deletedMenuItemsSchema,
+  listDeletedMenuModifierGroupsSchema,
+  listDeletedMenuModifiersSchema,
+  listDeletedMenuVariantsSchema,
   listMenuCategoriesSchema,
   listMenuItemsSchema,
   listMenuModifierGroupsSchema,
@@ -73,6 +83,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/categories", validate(listMenuCategoriesSchema), listMenuCategories);
+router.get("/categories/deleted", validate(deletedMenuCategoriesSchema), listDeletedMenuCategories);
 router.get("/categories/:id", validate(menuCategoryIdParamSchema), getMenuCategoryById);
 router.post("/categories", validate(createMenuCategorySchema), createMenuCategory);
 router.patch("/categories/:id", validate(updateMenuCategorySchema), updateMenuCategory);
@@ -84,6 +95,7 @@ router.patch(
 );
 
 router.get("/items", validate(listMenuItemsSchema), listMenuItems);
+router.get("/items/deleted", validate(deletedMenuItemsSchema), listDeletedMenuItems);
 router.get("/items/:id", validate(menuItemIdParamSchema), getMenuItemById);
 router.post("/items", validate(createMenuItemSchema), createMenuItem);
 router.patch("/items/:id", validate(updateMenuItemSchema), updateMenuItem);
@@ -95,6 +107,11 @@ router.patch(
 router.delete("/items/:id", validate(menuItemIdParamSchema), deleteMenuItem);
 router.patch("/items/:id/restore", validate(restoreMenuItemSchema), restoreMenuItem);
 
+router.get(
+  "/items/:menuItemId/variants/deleted",
+  validate(listDeletedMenuVariantsSchema),
+  listDeletedMenuVariants
+);
 router.get(
   "/items/:menuItemId/variants",
   validate(listMenuVariantsSchema),
@@ -110,6 +127,11 @@ router.patch("/variants/:id", validate(updateMenuVariantSchema), updateMenuVaria
 router.delete("/variants/:id", validate(menuVariantIdParamSchema), deleteMenuVariant);
 router.patch("/variants/:id/restore", validate(restoreMenuVariantSchema), restoreMenuVariant);
 
+router.get(
+  "/items/:menuItemId/modifier-groups/deleted",
+  validate(listDeletedMenuModifierGroupsSchema),
+  listDeletedMenuModifierGroups
+);
 router.get(
   "/items/:menuItemId/modifier-groups",
   validate(listMenuModifierGroupsSchema),
@@ -141,6 +163,11 @@ router.patch(
   restoreMenuModifierGroup
 );
 
+router.get(
+  "/modifier-groups/:modifierGroupId/modifiers/deleted",
+  validate(listDeletedMenuModifiersSchema),
+  listDeletedMenuModifiers
+);
 router.get(
   "/modifier-groups/:modifierGroupId/modifiers",
   validate(listMenuModifiersSchema),

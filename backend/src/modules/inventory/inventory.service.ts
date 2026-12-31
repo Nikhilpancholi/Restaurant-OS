@@ -43,6 +43,20 @@ export const inventoryService = {
   async deleteUnit(actor: InventoryActor, id: string) { ensureWrite(actor); if (!(await inventoryRepository.findUnit(prisma, id))) notFound("Unit"); if (await inventoryRepository.countUnitIngredients(prisma, id)) throw new AppError("Unit cannot be deleted while ingredients use it", 409); await inventoryRepository.deleteUnit(prisma, id); return { deleted: true }; },
 
   async listIngredients(actor: InventoryActor, input: ListInput) { ensureRead(actor); const result = await inventoryRepository.listIngredients(prisma, input); return paged(result.data, result.total, input); },
+  async listDeletedIngredients(actor: InventoryActor, input: ListInput) {
+    ensureWrite(actor);
+    const result = await inventoryRepository.listDeletedIngredients(prisma, input);
+    return paged(
+      result.data.map(({ id, name, deletedAt, unit }) => ({
+        id,
+        name,
+        deletedAt,
+        unit: { id: unit.id, name: unit.name, abbreviation: unit.abbreviation },
+      })),
+      result.total,
+      input
+    );
+  },
   async getIngredient(actor: InventoryActor, id: string) { ensureRead(actor); return (await inventoryRepository.findIngredient(prisma, id)) ?? notFound("Ingredient"); },
   async createIngredient(actor: InventoryActor, input: CreateIngredientInput) { ensureWrite(actor); if (!(await inventoryRepository.findUnit(prisma, input.unitId))) notFound("Unit"); try { return await inventoryRepository.createIngredient(prisma, { name: input.name, unit: { connect: { id: input.unitId } }, reorderLevel: decimal(input.reorderLevel ?? 0), costPerUnit: decimal(input.costPerUnit) }); } catch (error) { return handleConflict(error); } },
   async updateIngredient(actor: InventoryActor, id: string, input: UpdateIngredientInput) { ensureWrite(actor); const current = await inventoryRepository.findIngredientAny(prisma, id); if (!current || current.deletedAt) notFound("Ingredient"); if (input.unitId && !(await inventoryRepository.findUnit(prisma, input.unitId))) notFound("Unit"); try { return await inventoryRepository.updateIngredient(prisma, id, { ...(input.name !== undefined ? { name: input.name } : {}), ...(input.unitId !== undefined ? { unit: { connect: { id: input.unitId } } } : {}), ...(input.reorderLevel !== undefined ? { reorderLevel: decimal(input.reorderLevel) } : {}), ...(input.costPerUnit !== undefined ? { costPerUnit: decimal(input.costPerUnit) } : {}) }); } catch (error) { return handleConflict(error); } },
@@ -50,6 +64,20 @@ export const inventoryService = {
   async restoreIngredient(actor: InventoryActor, id: string) { ensureWrite(actor); const current = await inventoryRepository.findIngredientAny(prisma, id); if (!current || !current.deletedAt) notFound("Deleted ingredient"); await inventoryRepository.updateIngredient(prisma, id, { deletedAt: null }); return inventoryRepository.findIngredient(prisma, id); },
 
   async listSuppliers(actor: InventoryActor, input: ListInput) { ensureRead(actor); const [total, data] = await inventoryRepository.listSuppliers(prisma, input.page, input.limit, input.search); return paged(data, total, input); },
+  async listDeletedSuppliers(actor: InventoryActor, input: ListInput) {
+    ensureWrite(actor);
+    const result = await inventoryRepository.listDeletedSuppliers(
+      prisma,
+      input.page,
+      input.limit,
+      input.search
+    );
+    return paged(
+      result.data.map(({ id, name, deletedAt }) => ({ id, name, deletedAt })),
+      result.total,
+      input
+    );
+  },
   async getSupplier(actor: InventoryActor, id: string) { ensureRead(actor); const value = await inventoryRepository.findSupplier(prisma, id); if (!value || value.deletedAt) notFound("Supplier"); return value; },
   async createSupplier(actor: InventoryActor, input: CreateSupplierInput) { ensureWrite(actor); return inventoryRepository.createSupplier(prisma, input); },
   async updateSupplier(actor: InventoryActor, id: string, input: UpdateSupplierInput) { ensureWrite(actor); const current = await inventoryRepository.findSupplier(prisma, id); if (!current || current.deletedAt) notFound("Supplier"); return inventoryRepository.updateSupplier(prisma, id, input); },
@@ -57,10 +85,79 @@ export const inventoryService = {
   async restoreSupplier(actor: InventoryActor, id: string) { ensureWrite(actor); const current = await inventoryRepository.findSupplier(prisma, id); if (!current || !current.deletedAt) notFound("Deleted supplier"); return inventoryRepository.updateSupplier(prisma, id, { deletedAt: null }); },
 
   async listRecipes(actor: InventoryActor, input: ListInput) { ensureRead(actor); const [total, data] = await inventoryRepository.listRecipes(prisma, input.page, input.limit, input.search); return paged(data, total, input); },
+  async listDeletedRecipes(actor: InventoryActor, input: ListInput) {
+    ensureRead(actor);
+    const [total, data] = await inventoryRepository.listDeletedRecipes(
+      prisma,
+      input.page,
+      input.limit,
+      input.search
+    );
+    return paged(data, total, input);
+  },
   async getRecipe(actor: InventoryActor, id: string) { ensureRead(actor); const value = await inventoryRepository.findRecipe(prisma, id); if (!value || value.deletedAt) notFound("Recipe"); return value; },
-  async createRecipe(actor: InventoryActor, input: CreateRecipeInput) { ensureWrite(actor); return prisma.$transaction(async (tx) => { const menuItem = await inventoryRepository.findMenuItem(tx, input.menuItemId); if (!menuItem || menuItem.deletedAt) notFound("Menu item"); await validateRecipeItems(tx, input.items); return inventoryRepository.createRecipe(tx, { menuItem: { connect: { id: input.menuItemId } }, name: input.name, yieldQuantity: decimal(input.yieldQuantity ?? 1), items: { create: input.items.map((item) => ({ ingredient: { connect: { id: item.ingredientId } }, quantityRequired: decimal(item.quantityRequired) })) } }); }); },
+  async createRecipe(actor: InventoryActor, input: CreateRecipeInput) {
+    ensureWrite(actor);
+    return prisma.$transaction(async (tx) => {
+      const menuItem = await inventoryRepository.findMenuItem(tx, input.menuItemId);
+      if (!menuItem || menuItem.deletedAt) notFound("Menu item");
+
+      const existing = await inventoryRepository.findRecipeByMenuItemId(
+        tx,
+        input.menuItemId
+      );
+      if (existing) {
+        const message = existing.deletedAt
+          ? "A soft-deleted recipe already exists for this menu item; restore it instead"
+          : "A recipe already exists for this menu item";
+        throw new AppError(message, 409);
+      }
+
+      await validateRecipeItems(tx, input.items);
+      try {
+        return await inventoryRepository.createRecipe(tx, {
+          menuItem: { connect: { id: input.menuItemId } },
+          name: input.name,
+          yieldQuantity: decimal(input.yieldQuantity ?? 1),
+          items: {
+            create: input.items.map((item) => ({
+              ingredient: { connect: { id: item.ingredientId } },
+              quantityRequired: decimal(item.quantityRequired),
+            })),
+          },
+        });
+      } catch (error) {
+        return handleConflict(error);
+      }
+    });
+  },
   async updateRecipe(actor: InventoryActor, id: string, input: UpdateRecipeInput) { ensureWrite(actor); return prisma.$transaction(async (tx) => { const current = await inventoryRepository.findRecipeAny(tx, id); if (!current || current.deletedAt) notFound("Recipe"); if (input.menuItemId) { const menuItem = await inventoryRepository.findMenuItem(tx, input.menuItemId); if (!menuItem || menuItem.deletedAt) notFound("Menu item"); } if (input.items) { await validateRecipeItems(tx, input.items); await tx.recipeItem.deleteMany({ where: { recipeId: id } }); } return inventoryRepository.updateRecipe(tx, id, { ...(input.menuItemId ? { menuItem: { connect: { id: input.menuItemId } } } : {}), ...(input.name !== undefined ? { name: input.name } : {}), ...(input.yieldQuantity !== undefined ? { yieldQuantity: decimal(input.yieldQuantity) } : {}), ...(input.items ? { items: { create: input.items.map((item) => ({ ingredient: { connect: { id: item.ingredientId } }, quantityRequired: decimal(item.quantityRequired) })) } } : {}) }); }); },
   async deleteRecipe(actor: InventoryActor, id: string) { ensureWrite(actor); if (!(await inventoryRepository.findRecipe(prisma, id))) notFound("Recipe"); return inventoryRepository.deleteRecipe(prisma, id); },
+  async restoreRecipe(actor: InventoryActor, id: string) {
+    ensureWrite(actor);
+    return prisma.$transaction(async (tx) => {
+      const recipe = await inventoryRepository.findRecipeForRestore(tx, id);
+      if (!recipe) throw new AppError("Recipe not found", 404);
+      if (!recipe.deletedAt) throw new AppError("Recipe is already active", 409);
+
+      const menuItem = await inventoryRepository.findMenuItem(tx, recipe.menuItemId);
+      if (!menuItem || menuItem.deletedAt) {
+        throw new AppError("Cannot restore recipe while its menu item is deleted", 409);
+      }
+      if (recipe.items.some((item) => item.ingredient.deletedAt !== null)) {
+        throw new AppError("Cannot restore recipe while one or more ingredients are deleted", 409);
+      }
+
+      try {
+        return await inventoryRepository.updateRecipe(tx, id, { deletedAt: null });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          throw new AppError("A recipe already exists for this menu item", 409);
+        }
+        throw error;
+      }
+    });
+  },
 
   async listStock(actor: InventoryActor, input: ListInput) { ensureRead(actor); const result = await inventoryRepository.listStock(prisma, input); return paged(result.data, result.total, input); },
   async getStock(actor: InventoryActor, ingredientId: string) { ensureRead(actor); await activeIngredient(prisma, ingredientId); return (await inventoryRepository.findStockByIngredient(prisma, ingredientId)) ?? { ingredientId, quantityAvailable: new Prisma.Decimal("0"), transactions: [] }; },

@@ -179,6 +179,8 @@ export const listMenuCategoriesSchema = z.object({
     .strict(),
 }).strict();
 
+export const deletedMenuCategoriesSchema = listMenuCategoriesSchema;
+
 export const createMenuCategorySchema = z.object({
   body: z
     .object({
@@ -239,6 +241,8 @@ export const listMenuItemsSchema = z.object({
     })
     .strict(),
 }).strict();
+
+export const deletedMenuItemsSchema = listMenuItemsSchema;
 
 export const createMenuItemSchema = z.object({
   body: z
@@ -315,6 +319,18 @@ export const listMenuVariantsSchema = z.object({
     .strict(),
 }).strict();
 
+export const listDeletedMenuVariantsSchema = z.object({
+  body: optionalStrictObject,
+  params: z.object({
+    menuItemId: z.string().trim().min(1, "Menu item ID is required"),
+  }).strict(),
+  query: z.object({
+    page: z.coerce.number().int().min(1).max(100000).optional().default(MENU_PAGINATION.DEFAULT_PAGE),
+    limit: z.coerce.number().int().min(1).max(MENU_PAGINATION.MAX_LIMIT).optional().default(MENU_PAGINATION.DEFAULT_LIMIT),
+    search: z.string().trim().min(1).max(MENU_LIMITS.SEARCH_MAX_LENGTH).optional(),
+  }).strict(),
+}).strict();
+
 export const createMenuVariantSchema = z.object({
   body: z
     .object({
@@ -366,6 +382,18 @@ export const listMenuModifierGroupsSchema = z.object({
         .default(MENU_PAGINATION.DEFAULT_LIMIT),
     })
     .strict(),
+}).strict();
+
+export const listDeletedMenuModifierGroupsSchema = z.object({
+  body: optionalStrictObject,
+  params: z.object({
+    menuItemId: z.string().trim().min(1, "Menu item ID is required"),
+  }).strict(),
+  query: z.object({
+    page: z.coerce.number().int().min(1).max(100000).optional().default(MENU_PAGINATION.DEFAULT_PAGE),
+    limit: z.coerce.number().int().min(1).max(MENU_PAGINATION.MAX_LIMIT).optional().default(MENU_PAGINATION.DEFAULT_LIMIT),
+    search: z.string().trim().min(1).max(MENU_LIMITS.SEARCH_MAX_LENGTH).optional(),
+  }).strict(),
 }).strict();
 
 export const createMenuModifierGroupSchema = z.object({
@@ -464,6 +492,18 @@ export const listMenuModifiersSchema = z.object({
         .default(MENU_PAGINATION.DEFAULT_LIMIT),
     })
     .strict(),
+}).strict();
+
+export const listDeletedMenuModifiersSchema = z.object({
+  body: optionalStrictObject,
+  params: z.object({
+    modifierGroupId: z.string().trim().min(1, "Menu modifier group ID is required"),
+  }).strict(),
+  query: z.object({
+    page: z.coerce.number().int().min(1).max(100000).optional().default(MENU_PAGINATION.DEFAULT_PAGE),
+    limit: z.coerce.number().int().min(1).max(MENU_PAGINATION.MAX_LIMIT).optional().default(MENU_PAGINATION.DEFAULT_LIMIT),
+    search: z.string().trim().min(1).max(MENU_LIMITS.SEARCH_MAX_LENGTH).optional(),
+  }).strict(),
 }).strict();
 
 export const createMenuModifierSchema = z.object({

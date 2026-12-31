@@ -24,6 +24,7 @@ import type {
   CreateMenuModifierGroupInput,
   CreateMenuModifierInput,
   CreateMenuVariantInput,
+  ListDeletedMenuChildInput,
   ListMenuCategoriesInput,
   ListMenuItemsInput,
   ListMenuModifierGroupsInput,
@@ -483,6 +484,16 @@ const ensureUniqueCategoryName = async (name: string, excludedCategoryId?: strin
 const clampLimit = (limit: number) =>
   Math.min(limit, MENU_PAGINATION.MAX_LIMIT);
 
+const deletedListResult = <T>(data: T[], total: number, page: number, limit: number) => ({
+  data,
+  pagination: {
+    page,
+    limit,
+    total,
+    totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+  },
+});
+
 const buildMenuVariantWhere = (menuItemId: string) => ({
   deletedAt: null,
   menuItemId,
@@ -591,6 +602,39 @@ export const menuService = {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
+  },
+
+  async listDeletedMenuCategories(
+    actor: MenuActor,
+    filters: ListMenuCategoriesInput
+  ) {
+    ensureCategoryRestoreAccess(actor);
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.MenuCategoryWhereInput = {
+      deletedAt: { not: null },
+      ...(filters.search
+        ? {
+            OR: [
+              { name: { contains: filters.search } },
+              { description: { contains: filters.search } },
+            ],
+          }
+        : {}),
+      ...(filters.isActive !== undefined ? { isActive: filters.isActive } : {}),
+    };
+    const [total, categories] = await prisma.$transaction([
+      menuRepository.countMenuCategories(prisma, where),
+      menuRepository.findMenuCategories(prisma, { where, skip, take: limit }),
+    ]);
+
+    return deletedListResult(
+      categories.map(({ id, name, deletedAt }) => ({ id, name, deletedAt })),
+      total,
+      page,
+      limit
+    );
   },
 
   async getMenuCategoryById(
@@ -747,6 +791,45 @@ export const menuService = {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
+  },
+
+  async listDeletedMenuItems(actor: MenuActor, filters: ListMenuItemsInput) {
+    ensureItemRestoreAccess(actor);
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.MenuItemWhereInput = {
+      deletedAt: { not: null },
+      ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+      ...(filters.isAvailable !== undefined ? { isAvailable: filters.isAvailable } : {}),
+      ...(filters.search
+        ? {
+            OR: [
+              { name: { contains: filters.search } },
+              { description: { contains: filters.search } },
+              { category: { name: { contains: filters.search } } },
+            ],
+          }
+        : {}),
+    };
+    const [total, items] = await prisma.$transaction([
+      menuRepository.countMenuItems(prisma, where),
+      menuRepository.findMenuItems(prisma, { where, skip, take: limit }),
+    ]);
+
+    return deletedListResult(
+      items.map((item) => ({
+        id: item.id,
+        categoryId: item.categoryId,
+        category: { id: item.category.id, name: item.category.name },
+        name: item.name,
+        isAvailable: item.isAvailable,
+        deletedAt: item.deletedAt,
+      })),
+      total,
+      page,
+      limit
+    );
   },
 
   async getMenuItemById(
@@ -927,6 +1010,43 @@ export const menuService = {
     };
   },
 
+  async listDeletedMenuVariants(
+    actor: MenuActor,
+    menuItemId: string,
+    filters: ListDeletedMenuChildInput
+  ) {
+    ensureVariantRestoreAccess(actor);
+    ensureRestorableMenuItemForVariant(
+      await menuRepository.findMenuItemById(prisma, menuItemId)
+    );
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.MenuVariantWhereInput = {
+      deletedAt: { not: null },
+      menuItemId,
+      ...(filters.search ? { name: { contains: filters.search } } : {}),
+    };
+    const [total, variants] = await prisma.$transaction([
+      menuRepository.countMenuVariants(prisma, where),
+      menuRepository.findMenuVariants(prisma, { where, skip, take: limit }),
+    ]);
+
+    return deletedListResult(
+      variants.map((variant) => ({
+        id: variant.id,
+        menuItemId: variant.menuItemId,
+        name: variant.name,
+        price: variant.price.toFixed(2),
+        isDefault: variant.isDefault,
+        deletedAt: variant.deletedAt,
+      })),
+      total,
+      page,
+      limit
+    );
+  },
+
   async listMenuModifierGroups(
     actor: MenuActor,
     menuItemId: string,
@@ -960,6 +1080,44 @@ export const menuService = {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
+  },
+
+  async listDeletedMenuModifierGroups(
+    actor: MenuActor,
+    menuItemId: string,
+    filters: ListDeletedMenuChildInput
+  ) {
+    ensureModifierGroupRestoreAccess(actor);
+    ensureRestorableMenuItemForModifierGroup(
+      await menuRepository.findMenuItemById(prisma, menuItemId)
+    );
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.ModifierGroupWhereInput = {
+      deletedAt: { not: null },
+      menuItemId,
+      ...(filters.search ? { name: { contains: filters.search } } : {}),
+    };
+    const [total, groups] = await prisma.$transaction([
+      menuRepository.countMenuModifierGroups(prisma, where),
+      menuRepository.findMenuModifierGroups(prisma, { where, skip, take: limit }),
+    ]);
+
+    return deletedListResult(
+      groups.map((group) => ({
+        id: group.id,
+        menuItemId: group.menuItemId,
+        name: group.name,
+        isRequired: group.isRequired,
+        minSelect: group.minSelect,
+        maxSelect: group.maxSelect,
+        deletedAt: group.deletedAt,
+      })),
+      total,
+      page,
+      limit
+    );
   },
 
   async getMenuModifierGroupById(
@@ -1381,6 +1539,47 @@ export const menuService = {
         totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
+  },
+
+  async listDeletedMenuModifiers(
+    actor: MenuActor,
+    modifierGroupId: string,
+    filters: ListDeletedMenuChildInput
+  ) {
+    ensureModifierRestoreAccess(actor);
+    const group = await menuRepository.findMenuModifierGroupById(prisma, modifierGroupId);
+    if (!group || group.deletedAt !== null) {
+      throw new AppError("Menu modifier group not found", 404);
+    }
+    ensureRestorableMenuItemForModifierGroup(
+      await menuRepository.findMenuItemById(prisma, group.menuItemId)
+    );
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where: Prisma.ModifierWhereInput = {
+      deletedAt: { not: null },
+      modifierGroupId,
+      ...(filters.search ? { name: { contains: filters.search } } : {}),
+    };
+    const [total, modifiers] = await prisma.$transaction([
+      menuRepository.countMenuModifiers(prisma, where),
+      menuRepository.findMenuModifiers(prisma, { where, skip, take: limit }),
+    ]);
+
+    return deletedListResult(
+      modifiers.map((modifier) => ({
+        id: modifier.id,
+        modifierGroupId: modifier.modifierGroupId,
+        name: modifier.name,
+        priceAdjustment: modifier.priceAdjustment.toFixed(2),
+        isAvailable: modifier.isAvailable,
+        deletedAt: modifier.deletedAt,
+      })),
+      total,
+      page,
+      limit
+    );
   },
 
   async getMenuModifierById(

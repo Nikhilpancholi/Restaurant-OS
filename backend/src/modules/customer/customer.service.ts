@@ -101,6 +101,11 @@ const buildCustomerWhere = (filters: ListCustomersInput) => {
   return where;
 };
 
+const buildDeletedCustomerWhere = (filters: ListCustomersInput): Prisma.CustomerWhereInput => ({
+  deletedAt: { not: null },
+  ...(filters.search ? { name: { contains: filters.search } } : {}),
+});
+
 const ensureCustomerExists = (customer: CustomerRecord | null) => {
   if (!customer || customer.deletedAt !== null) {
     throw new AppError("Customer not found", 404);
@@ -166,6 +171,33 @@ export const customerService = {
 
     return {
       data: customers.map(toSafeCustomer),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
+  async listDeletedCustomers(
+    actor: CustomerActor,
+    filters: ListCustomersInput
+  ) {
+    ensureRestoreAccess(actor);
+
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where = buildDeletedCustomerWhere(filters);
+
+    const [total, customers] = await prisma.$transaction([
+      customerRepository.countCustomers(prisma, where),
+      customerRepository.findDeletedCustomers(prisma, { where, skip, take: limit }),
+    ]);
+
+    return {
+      data: customers.map(({ id, name, deletedAt }) => ({ id, name, deletedAt })),
       pagination: {
         page,
         limit,

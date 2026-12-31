@@ -11,6 +11,7 @@ import { customerService } from "./customer.service";
 import {
   createCustomerSchema,
   customerIdParamSchema,
+  deletedCustomersSchema,
   listCustomersSchema,
   updateCustomerSchema,
 } from "./customer.validation";
@@ -31,6 +32,13 @@ export const listCustomers = asyncHandler(async (req: Request, res: Response) =>
     query,
   );
 
+  res.status(200).json(new ApiResponse(CUSTOMER_MESSAGES.listSuccess, result));
+});
+
+export const listDeletedCustomers = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const { query } = getValidatedData<z.output<typeof deletedCustomersSchema>>(res);
+  const result = await customerService.listDeletedCustomers(actor, query);
   res.status(200).json(new ApiResponse(CUSTOMER_MESSAGES.listSuccess, result));
 });
 

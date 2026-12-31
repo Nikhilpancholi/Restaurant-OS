@@ -36,6 +36,13 @@ export const listDiningTables = asyncHandler(async (req: Request, res: Response)
   res.status(200).json(new ApiResponse(DINING_TABLE_MESSAGES.listSuccess, result));
 });
 
+export const listDeletedDiningTables = asyncHandler(async (req: Request, res: Response) => {
+  const actor = getAuthenticatedEmployee(req);
+  const { query } = getValidatedData<z.output<typeof listDiningTablesSchema>>(res);
+  const result = await diningTableService.listDeletedDiningTables(actor, query);
+  res.status(200).json(new ApiResponse(DINING_TABLE_MESSAGES.listSuccess, result));
+});
+
 export const getDiningTableById = asyncHandler(async (req: Request, res: Response) => {
   const actor = getAuthenticatedEmployee(req);
   const { params } =

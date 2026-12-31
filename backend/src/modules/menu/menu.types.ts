@@ -158,6 +158,12 @@ export type ListMenuModifiersInput = {
   limit: number;
 };
 
+export type ListDeletedMenuChildInput = {
+  page: number;
+  limit: number;
+  search?: string;
+};
+
 export type CreateMenuCategoryInput = {
   name: string;
   description?: string;

@@ -46,6 +46,27 @@ export const inventoryRepository = {
     const filtered = input.lowStock ? data.filter((item) => item.stock && item.stock.quantityAvailable.lte(item.reorderLevel)) : data;
     return { total: input.lowStock ? filtered.length : total, data: filtered };
   },
+  listDeletedIngredients: async (db: DbClient, input: { page: number; limit: number; search?: string }) => {
+    const where: Prisma.IngredientWhereInput = {
+      deletedAt: { not: null },
+      ...(input.search ? { name: { contains: input.search } } : {}),
+    };
+    const [total, data] = await Promise.all([
+      db.ingredient.count({ where }),
+      db.ingredient.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          deletedAt: true,
+          unit: { select: { id: true, name: true, abbreviation: true } },
+        },
+        orderBy: { name: "asc" },
+        ...pageArgs(input.page, input.limit),
+      }),
+    ]);
+    return { total, data };
+  },
   findIngredient: (db: DbClient, id: string) => db.ingredient.findUnique({ where: { id }, select: ingredientSelect }),
   findIngredientAny: (db: DbClient, id: string) => db.ingredient.findUnique({ where: { id } }),
   findIngredientByName: (db: DbClient, name: string) => db.ingredient.findUnique({ where: { name } }),
@@ -53,13 +74,32 @@ export const inventoryRepository = {
   updateIngredient: (db: DbClient, id: string, data: Prisma.IngredientUpdateInput) => db.ingredient.update({ where: { id }, data, select: ingredientSelect }),
 
   listSuppliers: (db: DbClient, page: number, limit: number, search?: string) => Promise.all([db.supplier.count({ where: { deletedAt: null, ...(search ? { name: { contains: search } } : {}) } }), db.supplier.findMany({ where: { deletedAt: null, ...(search ? { name: { contains: search } } : {}) }, orderBy: { name: "asc" }, ...pageArgs(page, limit) })]),
+  listDeletedSuppliers: async (db: DbClient, page: number, limit: number, search?: string) => {
+    const where: Prisma.SupplierWhereInput = {
+      deletedAt: { not: null },
+      ...(search ? { name: { contains: search } } : {}),
+    };
+    const [total, data] = await Promise.all([
+      db.supplier.count({ where }),
+      db.supplier.findMany({
+        where,
+        select: { id: true, name: true, deletedAt: true },
+        orderBy: { name: "asc" },
+        ...pageArgs(page, limit),
+      }),
+    ]);
+    return { total, data };
+  },
   findSupplier: (db: DbClient, id: string) => db.supplier.findUnique({ where: { id } }),
   createSupplier: (db: DbClient, data: Prisma.SupplierCreateInput) => db.supplier.create({ data }),
   updateSupplier: (db: DbClient, id: string, data: Prisma.SupplierUpdateInput) => db.supplier.update({ where: { id }, data }),
 
   listRecipes: (db: DbClient, page: number, limit: number, search?: string) => Promise.all([db.recipe.count({ where: { deletedAt: null, ...(search ? { name: { contains: search } } : {}) } }), db.recipe.findMany({ where: { deletedAt: null, ...(search ? { name: { contains: search } } : {}) }, select: recipeSelect, orderBy: { name: "asc" }, ...pageArgs(page, limit) })]),
+  listDeletedRecipes: (db: DbClient, page: number, limit: number, search?: string) => Promise.all([db.recipe.count({ where: { deletedAt: { not: null }, ...(search ? { name: { contains: search } } : {}) } }), db.recipe.findMany({ where: { deletedAt: { not: null }, ...(search ? { name: { contains: search } } : {}) }, select: recipeSelect, orderBy: { name: "asc" }, ...pageArgs(page, limit) })]),
   findRecipe: (db: DbClient, id: string) => db.recipe.findUnique({ where: { id }, select: recipeSelect }),
   findRecipeAny: (db: DbClient, id: string) => db.recipe.findUnique({ where: { id } }),
+  findRecipeForRestore: (db: DbClient, id: string) => db.recipe.findUnique({ where: { id }, select: recipeSelect }),
+  findRecipeByMenuItemId: (db: DbClient, menuItemId: string) => db.recipe.findUnique({ where: { menuItemId }, select: { id: true, deletedAt: true } }),
   findMenuItem: (db: DbClient, id: string) => db.menuItem.findUnique({ where: { id }, select: { id: true, deletedAt: true } }),
   createRecipe: (db: DbClient, data: Prisma.RecipeCreateInput) => db.recipe.create({ data, select: recipeSelect }),
   updateRecipe: (db: DbClient, id: string, data: Prisma.RecipeUpdateInput) => db.recipe.update({ where: { id }, data, select: recipeSelect }),

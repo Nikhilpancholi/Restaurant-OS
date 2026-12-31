@@ -41,6 +41,27 @@ export const customerRepository = {
     });
   },
 
+  findDeletedCustomers(
+    client: PrismaClientLike,
+    args: {
+      where: Prisma.CustomerWhereInput;
+      skip: number;
+      take: number;
+    }
+  ) {
+    return client.customer.findMany({
+      where: args.where,
+      skip: args.skip,
+      take: args.take,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        deletedAt: true,
+      },
+    });
+  },
+
   countCustomers(client: PrismaClientLike, where?: Prisma.CustomerWhereInput) {
     return client.customer.count({
       where,

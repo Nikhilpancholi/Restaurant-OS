@@ -19,6 +19,11 @@ export const listMenuCategories = asyncHandler(async (req: Request, res: Respons
   const result = await menuService.listMenuCategories(getAuthenticatedEmployee(req), query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.categoriesListSuccess, result));
 });
+export const listDeletedMenuCategories = asyncHandler(async (req: Request, res: Response) => {
+  const { query } = getValidatedData<z.output<typeof v.deletedMenuCategoriesSchema>>(res, ["query"]);
+  const result = await menuService.listDeletedMenuCategories(getAuthenticatedEmployee(req), query);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.categoriesListSuccess, result));
+});
 export const getMenuCategoryById = asyncHandler(async (req: Request, res: Response) => {
   const { params } = getValidatedData<z.output<typeof v.menuCategoryIdParamSchema>>(res, ["params"]);
   const category = await menuService.getMenuCategoryById(getAuthenticatedEmployee(req), params.id);
@@ -48,6 +53,11 @@ export const restoreMenuCategory = asyncHandler(async (req: Request, res: Respon
 export const listMenuItems = asyncHandler(async (req: Request, res: Response) => {
   const { query } = getValidatedData<z.output<typeof v.listMenuItemsSchema>>(res, ["query"]);
   const result = await menuService.listMenuItems(getAuthenticatedEmployee(req), query);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.itemsListSuccess, result));
+});
+export const listDeletedMenuItems = asyncHandler(async (req: Request, res: Response) => {
+  const { query } = getValidatedData<z.output<typeof v.deletedMenuItemsSchema>>(res, ["query"]);
+  const result = await menuService.listDeletedMenuItems(getAuthenticatedEmployee(req), query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.itemsListSuccess, result));
 });
 export const getMenuItemById = asyncHandler(async (req: Request, res: Response) => {
@@ -86,6 +96,11 @@ export const listMenuVariants = asyncHandler(async (req: Request, res: Response)
   const result = await menuService.listMenuVariants(getAuthenticatedEmployee(req), params.menuItemId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.variantsListSuccess, result));
 });
+export const listDeletedMenuVariants = asyncHandler(async (req: Request, res: Response) => {
+  const { params, query } = getValidatedData<z.output<typeof v.listDeletedMenuVariantsSchema>>(res, ["params", "query"]);
+  const result = await menuService.listDeletedMenuVariants(getAuthenticatedEmployee(req), params.menuItemId, query);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.variantsListSuccess, result));
+});
 export const getMenuVariantById = asyncHandler(async (req: Request, res: Response) => {
   const { params } = getValidatedData<z.output<typeof v.menuVariantIdParamSchema>>(res, ["params"]);
   const variant = await menuService.getMenuVariantById(getAuthenticatedEmployee(req), params.id);
@@ -117,6 +132,11 @@ export const listMenuModifierGroups = asyncHandler(async (req: Request, res: Res
   const result = await menuService.listMenuModifierGroups(getAuthenticatedEmployee(req), params.menuItemId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupsListSuccess, result));
 });
+export const listDeletedMenuModifierGroups = asyncHandler(async (req: Request, res: Response) => {
+  const { params, query } = getValidatedData<z.output<typeof v.listDeletedMenuModifierGroupsSchema>>(res, ["params", "query"]);
+  const result = await menuService.listDeletedMenuModifierGroups(getAuthenticatedEmployee(req), params.menuItemId, query);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifierGroupsListSuccess, result));
+});
 export const getMenuModifierGroupById = asyncHandler(async (req: Request, res: Response) => {
   const { params } = getValidatedData<z.output<typeof v.menuModifierGroupIdParamSchema>>(res, ["params"]);
   const modifierGroup = await menuService.getMenuModifierGroupById(getAuthenticatedEmployee(req), params.id);
@@ -146,6 +166,11 @@ export const restoreMenuModifierGroup = asyncHandler(async (req: Request, res: R
 export const listMenuModifiers = asyncHandler(async (req: Request, res: Response) => {
   const { params, query } = getValidatedData<z.output<typeof v.listMenuModifiersSchema>>(res, ["params", "query"]);
   const result = await menuService.listMenuModifiers(getAuthenticatedEmployee(req), params.modifierGroupId, query);
+  res.status(200).json(new ApiResponse(MENU_MESSAGES.modifiersListSuccess, result));
+});
+export const listDeletedMenuModifiers = asyncHandler(async (req: Request, res: Response) => {
+  const { params, query } = getValidatedData<z.output<typeof v.listDeletedMenuModifiersSchema>>(res, ["params", "query"]);
+  const result = await menuService.listDeletedMenuModifiers(getAuthenticatedEmployee(req), params.modifierGroupId, query);
   res.status(200).json(new ApiResponse(MENU_MESSAGES.modifiersListSuccess, result));
 });
 export const getMenuModifierById = asyncHandler(async (req: Request, res: Response) => {

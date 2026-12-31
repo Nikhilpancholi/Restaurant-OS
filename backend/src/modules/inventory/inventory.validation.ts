@@ -27,12 +27,14 @@ export const lowStockSchema = z.preprocess(
   z.boolean().optional(),
 );
 export const ingredientListSchema = list({ search: z.string().trim().optional(), lowStock: lowStockSchema });
+export const deletedIngredientListSchema = list({ search: z.string().trim().optional() });
 export const ingredientIdSchema = z.object({ params: params("Ingredient ID"), query: optionalObject, body: optionalObject }).strict();
 export const createIngredientSchema = z.object({ body: ingredientBody, params: optionalObject, query: optionalObject }).strict();
 export const updateIngredientSchema = z.object({ params: params("Ingredient ID"), body: ingredientBody.partial().refine((v) => Object.keys(v).length > 0, "At least one field is required"), query: optionalObject }).strict();
 
 const supplierBody = z.object({ name: text("Name"), contactPerson: z.string().trim().nullish(), phone: z.string().trim().nullish(), email: z.string().email().nullish(), address: z.string().trim().nullish() }).strict();
 export const supplierListSchema = list({ search: z.string().trim().optional() });
+export const deletedSupplierListSchema = list({ search: z.string().trim().optional() });
 export const supplierIdSchema = ingredientIdSchema;
 export const createSupplierSchema = z.object({ body: supplierBody, params: optionalObject, query: optionalObject }).strict();
 export const updateSupplierSchema = z.object({ params: params("Supplier ID"), body: supplierBody.partial().refine((v) => Object.keys(v).length > 0, "At least one field is required"), query: optionalObject }).strict();
@@ -40,6 +42,7 @@ export const updateSupplierSchema = z.object({ params: params("Supplier ID"), bo
 const recipeItem = z.object({ ingredientId: id("Ingredient ID"), quantityRequired: decimal("Quantity", 0.0001) }).strict();
 const recipeBody = z.object({ menuItemId: id("Menu item ID"), name: text("Name"), yieldQuantity: decimal("Yield quantity", 0.0001).default(1), items: z.array(recipeItem).min(1).refine((items) => new Set(items.map((item) => item.ingredientId)).size === items.length, "Recipe ingredients must be unique") }).strict();
 export const recipeListSchema = list({ search: z.string().trim().optional() });
+export const deletedRecipeListSchema = recipeListSchema;
 export const recipeIdSchema = ingredientIdSchema;
 export const createRecipeSchema = z.object({ body: recipeBody, params: optionalObject, query: optionalObject }).strict();
 export const updateRecipeSchema = z.object({ params: params("Recipe ID"), body: recipeBody.partial().extend({ items: z.array(recipeItem).min(1).optional() }).strict().refine((v) => Object.keys(v).length > 0, "At least one field is required").refine((v) => !v.items || new Set(v.items.map((item) => item.ingredientId)).size === v.items.length, "Recipe ingredients must be unique"), query: optionalObject }).strict();

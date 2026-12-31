@@ -107,6 +107,22 @@ const buildDiningTableWhere = (filters: ListDiningTablesInput) => {
   return where;
 };
 
+const buildDeletedDiningTableWhere = (
+  filters: ListDiningTablesInput
+): Prisma.DiningTableWhereInput => ({
+  deletedAt: { not: null },
+  ...(filters.search
+    ? {
+        OR: [
+          { tableNumber: { contains: filters.search } },
+          { floor: { contains: filters.search } },
+        ],
+      }
+    : {}),
+  ...(filters.status ? { status: filters.status } : {}),
+  ...(filters.floor ? { floor: filters.floor } : {}),
+});
+
 const ensureActiveDiningTable = (table: DiningTableRecord | null) => {
   if (!table || table.deletedAt !== null) {
     throw new AppError("Dining table not found", 404);
@@ -170,6 +186,36 @@ export const diningTableService = {
 
     return {
       data: tables.map(toSafeDiningTable),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  },
+
+  async listDeletedDiningTables(
+    actor: DiningTableActor,
+    filters: ListDiningTablesInput
+  ) {
+    ensureRestoreAccess(actor);
+
+    const page = filters.page;
+    const limit = clampLimit(filters.limit);
+    const skip = (page - 1) * limit;
+    const where = buildDeletedDiningTableWhere(filters);
+
+    const [total, tables] = await prisma.$transaction([
+      diningTableRepository.countDiningTables(prisma, where),
+      diningTableRepository.findDiningTables(prisma, { where, skip, take: limit }),
+    ]);
+
+    return {
+      data: tables.map((table) => ({
+        ...toSafeDiningTable(table),
+        deletedAt: table.deletedAt,
+      })),
       pagination: {
         page,
         limit,

@@ -57,6 +57,8 @@ export const listCustomersSchema = z.object({
     .strict(),
 }).strict();
 
+export const deletedCustomersSchema = listCustomersSchema;
+
 export const createCustomerSchema = z.object({
   body: z
     .object({
