@@ -105,6 +105,131 @@
       "key": "purchaseOrderId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "invoiceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invoiceNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentIdempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paidAmount",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "remainingAmount",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invoiceTotal",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invoiceStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "discountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "flatDiscountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "taxId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "taxRate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioInvoiceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioInvoiceNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reissueWithDiscount",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "replacementInvoiceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "replacementInvoiceNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scenarioInvoiceTotal",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pendingOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "waiterToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cashierToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tableStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invalidToken",
+      "value": "invalid-postman-test-token",
+      "type": "string"
     }
   ],
   "item": [
@@ -124,7 +249,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"employee@example.com\",\n  \"password\": \"Password123\"\n}"
+              "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
@@ -253,6 +378,7 @@
               "name": "Ingredients and Stock",
               "item": [
                 { "name": "Create Ingredient", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Flour\",\n  \"unitId\": \"{{unitId}}\",\n  \"reorderLevel\": 5,\n  \"costPerUnit\": 2.50\n}" }, "url": { "raw": "{{baseUrl}}/inventory/ingredients", "host": ["{{baseUrl}}"], "path": ["inventory", "ingredients"] } }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Ingredient created', function () { pm.response.to.have.status(201); });", "pm.environment.set('ingredientId', pm.response.json().data.ingredient.id);"] } }] },
+                { "name": "List Deleted Ingredients", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/ingredients/deleted?page=1&limit=20", "host": ["{{baseUrl}}"], "path": ["inventory", "ingredients", "deleted"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }] } }, "description": "ADMIN/MANAGER only. Results omit ingredient cost and stock data." },
                 { "name": "List Low Stock", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/stock?lowStock=true", "host": ["{{baseUrl}}"], "path": ["inventory", "stock"], "query": [{ "key": "lowStock", "value": "true" }] } } },
                 { "name": "Adjust Stock", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 10,\n  \"reason\": \"Opening count\",\n  \"notes\": \"Physical audit\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/adjustments", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "adjustments"] } } },
                 { "name": "Record Wastage", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 2,\n  \"reason\": \"Spoiled\",\n  \"notes\": \"Expired before use\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/stock/{{ingredientId}}/wastage", "host": ["{{baseUrl}}"], "path": ["inventory", "stock", "{{ingredientId}}", "wastage"] } } },
@@ -264,7 +390,45 @@
               "name": "Suppliers, Recipes, and Purchases",
               "item": [
                 { "name": "Create Supplier", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Fresh Foods\",\n  \"email\": \"fresh@example.com\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/suppliers", "host": ["{{baseUrl}}"], "path": ["inventory", "suppliers"] } } },
+                { "name": "List Deleted Suppliers", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/suppliers/deleted?page=1&limit=20", "host": ["{{baseUrl}}"], "path": ["inventory", "suppliers", "deleted"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }] } }, "description": "ADMIN/MANAGER only. Results omit supplier contact details." },
                 { "name": "Create Recipe", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"menuItemId\": \"{{menuItemId}}\",\n  \"name\": \"House Recipe\",\n  \"yieldQuantity\": 1,\n  \"items\": [{ \"ingredientId\": \"{{ingredientId}}\", \"quantityRequired\": 0.5 }]\n}" }, "url": { "raw": "{{baseUrl}}/inventory/recipes", "host": ["{{baseUrl}}"], "path": ["inventory", "recipes"] } } },
+                {
+                  "name": "List Deleted Recipes",
+                  "request": {
+                    "method": "GET",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                    "url": {
+                      "raw": "{{baseUrl}}/inventory/recipes/deleted?page=1&limit=20",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["inventory", "recipes", "deleted"],
+                      "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                    }
+                  },
+                  "description": "Authorized inventory readers can discover soft-deleted recipe IDs in data.data. Copy the chosen ID into recipeId before restoration."
+                },
+                {
+                  "name": "Restore Recipe",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                    "url": {
+                      "raw": "{{baseUrl}}/inventory/recipes/{{recipeId}}/restore",
+                      "host": ["{{baseUrl}}"],
+                      "path": ["inventory", "recipes", "{{recipeId}}", "restore"]
+                    }
+                  },
+                  "description": "ADMIN or MANAGER only. Restores the existing recipe and retained items; no body is required. Ineligible dependencies return 409.",
+                  "event": [{
+                    "listen": "test",
+                    "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                        "pm.test('Recipe restored', function () { pm.response.to.have.status(200); });",
+                        "pm.test('Recipe is active and retains its items', function () { var recipe = pm.response.json().data.recipe; pm.expect(recipe.deletedAt).to.eql(null); pm.expect(recipe.items).to.be.an('array'); });"
+                      ]
+                    }
+                  }]
+                },
                 { "name": "Create Purchase Order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"items\": [{ \"ingredientId\": \"{{ingredientId}}\", \"quantity\": 4, \"unitPrice\": 3.00 }]\n}" }, "url": { "raw": "{{baseUrl}}/inventory/purchase-orders", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders"] } } },
                 { "name": "Order Purchase", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"ORDERED\"\n}" }, "url": { "raw": "{{baseUrl}}/inventory/purchase-orders/{{purchaseOrderId}}/status", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders", "{{purchaseOrderId}}", "status"] } } },
                 { "name": "Receive Purchase", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": { "raw": "{{baseUrl}}/inventory/purchase-orders/{{purchaseOrderId}}/receive", "host": ["{{baseUrl}}"], "path": ["inventory", "purchase-orders", "{{purchaseOrderId}}", "receive"] } } }
@@ -317,6 +481,29 @@
           }
         },
         {
+          "name": "List Assignable Roles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees/assignable-roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "assignable-roles"
+              ]
+            },
+            "description": "Returns data.roles sorted by name. ADMIN sees all non-deleted roles. MANAGER sees all except ADMIN. Copy the chosen id into roleId before creating or updating an employee."
+          }
+        },
+        {
           "name": "Get Employee By ID",
           "request": {
             "method": "GET",
@@ -355,7 +542,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"password\": \"StrongPass123\",\n  \"roleId\": \"{{roleId}}\",\n  \"phone\": \"+1234567890\",\n  \"isActive\": true\n}"
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"{{newEmployeeEmail}}\",\n  \"password\": \"{{newEmployeePassword}}\",\n  \"roleId\": \"{{roleId}}\",\n  \"phone\": \"+1234567890\",\n  \"isActive\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/employees",
@@ -481,6 +668,20 @@
             },
             "description": "List customers with the current pagination/search filters."
           }
+        },
+        {
+          "name": "List Deleted Customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/customers/deleted?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["customers", "deleted"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+            }
+          },
+          "description": "ADMIN/MANAGER only. Search matches names; results omit customer contact and loyalty details."
         },
         {
           "name": "Get Customer By ID",
@@ -664,6 +865,20 @@
             },
             "description": "List dining tables using the current validation filters."
           }
+        },
+        {
+          "name": "List Deleted Dining Tables",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dining-tables/deleted?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["dining-tables", "deleted"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+            }
+          },
+          "description": "ADMIN/MANAGER only. Supports search, status, and floor filters."
         },
         {
           "name": "Get Dining Table By ID",
@@ -884,6 +1099,20 @@
               }
             },
             {
+              "name": "List Deleted Categories",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories/deleted?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["menu", "categories", "deleted"],
+                  "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                }
+              },
+              "description": "ADMIN/MANAGER only. Returns deleted category IDs and names."
+            },
+            {
               "name": "Get Category By ID",
               "request": {
                 "method": "GET",
@@ -1070,6 +1299,20 @@
                 },
                 "description": "List menu items with optional filters."
               }
+            },
+            {
+              "name": "List Deleted Items",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/deleted?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["menu", "items", "deleted"],
+                  "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                }
+              },
+              "description": "ADMIN/MANAGER only. Optionally scope to categoryId, including a deleted category."
             },
             {
               "name": "Get Item By ID",
@@ -1292,6 +1535,20 @@
               }
             },
             {
+              "name": "List Deleted Variants For Item",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/variants/deleted?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["menu", "items", "{{menuItemId}}", "variants", "deleted"],
+                  "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                }
+              },
+              "description": "ADMIN/MANAGER only. The menu item and category must be active."
+            },
+            {
               "name": "Create Variant",
               "request": {
                 "method": "POST",
@@ -1481,6 +1738,20 @@
               }
             },
             {
+              "name": "List Deleted Modifier Groups For Item",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/modifier-groups/deleted?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["menu", "items", "{{menuItemId}}", "modifier-groups", "deleted"],
+                  "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                }
+              },
+              "description": "ADMIN/MANAGER only. The menu item and category must be active."
+            },
+            {
               "name": "Create Modifier Group",
               "request": {
                 "method": "POST",
@@ -1668,6 +1939,20 @@
                 },
                 "description": "List menu modifiers in a modifier group."
               }
+            },
+            {
+              "name": "List Deleted Modifiers For Group",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/menu/modifier-groups/{{modifierGroupId}}/modifiers/deleted?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["menu", "modifier-groups", "{{modifierGroupId}}", "modifiers", "deleted"],
+                  "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+                }
+              },
+              "description": "ADMIN/MANAGER only. The modifier group and its menu item/category must be active."
             },
             {
               "name": "Create Modifier",
@@ -1893,7 +2178,80 @@
                 { "key": "employeeId", "value": "{{employeeId}}" }
               ]
             },
-            "description": "List orders with the current filter keys supported by the service: status, orderType, tableId, customerId, employeeId, page, limit."
+            "description": "List orders with the supported filters status, orderType, tableId, customerId, employeeId, page and limit. PAID is valid as a list filter only; billing controls the transition to PAID."
+          }
+        },
+        {
+          "name": "List Deleted Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/orders/deleted?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "deleted"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "20" }]
+            }
+          },
+          "description": "ADMIN/MANAGER only. Search matches the order ID; results omit related people, line items, and financial amounts."
+        },
+        {
+          "name": "List PAID Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?page=1&limit=20&status=PAID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "PAID" }
+              ]
+            },
+            "description": "PAID is supported as a list filter. Billing, not this Order API, transitions an order to PAID."
+          }
+        },
+        {
+          "name": "Negative / Business Rule - Manual PAID Transition",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Negative test: PAID is list-filterable but cannot be set manually. Billing sets it after full invoice settlement; expect a validation error."
           }
         },
         {
@@ -2120,7 +2478,7 @@
                 "status"
               ]
             },
-            "description": "Move an order to the next valid status, subject to the order status transition matrix and role access checks."
+            "description": "Move an order to the next valid status, subject to the order status transition matrix and role access checks. Do not send PAID here; Billing sets it after full settlement."
           }
         },
         {
@@ -2591,18 +2949,18 @@
                 "method": "GET",
                 "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
                 "url": {
-                  "raw": "{{baseUrl}}/kitchen/tickets?page=1&limit=20&status=PENDING&orderType=TAKEAWAY",
+                  "raw": "{{baseUrl}}/kitchen/tickets?page=1&limit=20&orderType=TAKEAWAY",
                   "host": ["{{baseUrl}}"],
                   "path": ["kitchen", "tickets"],
                   "query": [
                     { "key": "page", "value": "1" },
                     { "key": "limit", "value": "20" },
-                    { "key": "status", "value": "PENDING" },
                     { "key": "orderType", "value": "TAKEAWAY" },
                     { "key": "tableId", "value": "", "disabled": true },
                     { "key": "ticketId", "value": "{{kitchenTicketId}}", "disabled": true }
                   ]
-                }
+                },
+                "description": "Lists the active kitchen queue: PENDING, PREPARING, and READY tickets whose orders are not served, completed, paid, cancelled, or soft-deleted."
               },
               "event": [{
                 "listen": "test",
@@ -2622,7 +2980,8 @@
               "request": {
                 "method": "GET",
                 "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}"] }
+                "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}"] },
+                "description": "Includes order-item quantity, variant, preparation notes, and selected modifiers with their stored price adjustments. Historical tickets remain retrievable by ID."
               },
               "event": [{
                 "listen": "test",
@@ -2739,6 +3098,3397 @@
               "name": "Invalid Kitchen Item",
               "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"READY\"\n}" }, "url": { "raw": "{{baseUrl}}/kitchen/tickets/{{kitchenTicketId}}/items/not-a-real-item/status", "host": ["{{baseUrl}}"], "path": ["kitchen", "tickets", "{{kitchenTicketId}}", "items", "not-a-real-item", "status"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing kitchen item returns 404', function () { pm.response.to.have.status(404); });"] } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "description": "Complete Billing V1 manual test suite. Begin with Prerequisites and Setup; run requests in folder order. Set role-specific email/password pairs in a local Postman Environment: loginEmail/loginPassword (ADMIN), cashierEmail/cashierPassword, and waiterEmail/waiterPassword; never save secrets to the collection. Admin performs setup and lifecycle; cashier can record payments; waiter/chef cannot access Billing. Tax and discounts are configured outside this API. Requests create persistent test records; use an isolated development/test environment and a fresh order for each full run.",
+      "item": [
+        {
+          "name": "Prerequisites and Setup",
+          "description": "Start here. Set local Environment variables loginEmail/loginPassword for ADMIN, cashierEmail/cashierPassword for CASHIER, and waiterEmail/waiterPassword for WAITER. Login as ADMIN, create category/item/variant/table and a DINE_IN order, then run each status transition through COMPLETED. Login as CASHIER/WAITER only for permission checks. These requests write persistent test records; use development/test only. Existing baseUrl/accessToken variables are reused.",
+          "item": [
+            {
+              "name": "Login as ADMIN (Billing setup)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "description": "Public login. Use local Postman Environment variables loginEmail and loginPassword; no credentials are stored in this collection. ADMIN is used for setup, order lifecycle, billing and discounts.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"ADMIN login returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"ADMIN login success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Role is ADMIN\",function(){pm.expect(json.data.employee.role.name).to.eql(\"ADMIN\");});",
+                      "pm.test(\"Access token returned\",function(){pm.expect(json.data.accessToken).to.be.a(\"string\").and.not.empty;});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.employee.role.name===\"ADMIN\"&&json.data.accessToken){pm.collectionVariables.set(\"accessToken\",json.data.accessToken);pm.collectionVariables.set(\"employeeId\",json.data.employee.id);}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login as CASHIER (permission checks)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{cashierEmail}}\",\n  \"password\": \"{{cashierPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "description": "Use environment variables for a CASHIER account. Saves a separate cashierToken; does not replace accessToken.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"CASHIER login returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"CASHIER login success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Role is CASHIER\",function(){pm.expect(json.data.employee.role.name).to.eql(\"CASHIER\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.employee.role.name===\"CASHIER\"&&json.data.accessToken)pm.collectionVariables.set(\"cashierToken\",json.data.accessToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login as WAITER (permission checks)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{waiterEmail}}\",\n  \"password\": \"{{waiterPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "description": "Use environment variables for a WAITER account. Saves a separate waiterToken; does not replace accessToken.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"WAITER login returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"WAITER login success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Role is WAITER\",function(){pm.expect(json.data.employee.role.name).to.eql(\"WAITER\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.employee.role.name===\"WAITER\"&&json.data.accessToken)pm.collectionVariables.set(\"waiterToken\",json.data.accessToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Billing QA Menu Category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Billing QA {{$guid}}\",\n  \"description\": \"Postman billing fixture\",\n  \"displayOrder\": 0,\n  \"isActive\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "categories"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Creates persistent QA data; {{$guid}} keeps category names unique on reruns.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create menu category returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create menu category success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Category ID exists\",function(){pm.expect(json.data.category.id).to.be.a(\"string\").and.not.empty;});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.category&&json.data.category.id)pm.collectionVariables.set(\"menuCategoryId\",json.data.category.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Billing QA Menu Item",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{menuCategoryId}}\",\n  \"name\": \"Billing QA Pizza {{$guid}}\",\n  \"description\": \"Postman billing fixture\",\n  \"isAvailable\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Requires menuCategoryId from the prior request.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create menu item returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create menu item success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Item ID exists\",function(){pm.expect(json.data.item.id).to.be.a(\"string\").and.not.empty;});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.item&&json.data.item.id)pm.collectionVariables.set(\"menuItemId\",json.data.item.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Billing QA Variant",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Billing QA Regular\",\n  \"price\": 25,\n  \"isDefault\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/menu/items/{{menuItemId}}/variants",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "menu",
+                    "items",
+                    "{{menuItemId}}",
+                    "variants"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Price 25. Orders use DB variant pricing, not client prices. Quantity 2 yields a 50 subtotal for useful partial payments.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create variant returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create variant success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Variant ID exists\",function(){pm.expect(json.data.variant.id).to.be.a(\"string\").and.not.empty;});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.variant&&json.data.variant.id)pm.collectionVariables.set(\"variantId\",json.data.variant.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create DINE_IN Test Table",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tableNumber\": \"BILL-{{$guid}}\",\n  \"floor\": \"Postman QA\",\n  \"capacity\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/dining-tables",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "dining-tables"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Creates AVAILABLE table; the DINE_IN order occupies it.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create test table returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create test table success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"New table is AVAILABLE\",function(){pm.expect(json.data.table.status).to.eql(\"AVAILABLE\");});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.table&&json.data.table.id)pm.collectionVariables.set(\"tableId\",json.data.table.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create DINE_IN Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderType\": \"DINE_IN\",\n  \"tableId\": \"{{tableId}}\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 2,\n      \"modifierIds\": []\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders"
+                  ]
+                }
+              },
+              "description": "Use a fresh AVAILABLE table and created variant. Creates PENDING order and marks table OCCUPIED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create DINE_IN order returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create DINE_IN order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Order starts PENDING\",function(){pm.expect(json.data.order.status).to.eql(\"PENDING\");});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.order&&json.data.order.id)pm.collectionVariables.set(\"orderId\",json.data.order.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Accept Order",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Run in order; Billing accepts only COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Accept Order returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Accept Order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status is ACCEPTED\",function(){pm.expect(json.data.order.status).to.eql(\"ACCEPTED\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.order&&json.data.order.status)pm.collectionVariables.set(\"orderStatus\",json.data.order.status);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Start Preparing Order",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PREPARING\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Run in order; Billing accepts only COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Start Preparing Order returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Start Preparing Order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status is PREPARING\",function(){pm.expect(json.data.order.status).to.eql(\"PREPARING\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.order&&json.data.order.status)pm.collectionVariables.set(\"orderStatus\",json.data.order.status);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark Order Ready",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"READY\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Run in order; Billing accepts only COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Mark Order Ready returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Mark Order Ready success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status is READY\",function(){pm.expect(json.data.order.status).to.eql(\"READY\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.order&&json.data.order.status)pm.collectionVariables.set(\"orderStatus\",json.data.order.status);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark Order Served",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"SERVED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Run in order; Billing accepts only COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Mark Order Served returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Mark Order Served success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status is SERVED\",function(){pm.expect(json.data.order.status).to.eql(\"SERVED\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.order&&json.data.order.status)pm.collectionVariables.set(\"orderStatus\",json.data.order.status);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Complete Order for Billing",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER. Run in order; Billing accepts only COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Complete Order for Billing returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Complete Order for Billing success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status is COMPLETED\",function(){pm.expect(json.data.order.status).to.eql(\"COMPLETED\");});",
+                      "if(pm.response.code===200){",
+                      "  if(json.data.order&&json.data.order.status)pm.collectionVariables.set(\"orderStatus\",json.data.order.status);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Pending Order (eligibility test)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1,\n      \"modifierIds\": []\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders"
+                  ]
+                }
+              },
+              "description": "Creates a separate PENDING TAKEAWAY order in pendingOrderId. Use it with the pending-order negative invoice request; do not complete it.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create pending order returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create pending order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.order&&json.data.order.id)pm.collectionVariables.set(\"pendingOrderId\",json.data.order.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Invoice Management",
+          "description": "Create one invoice only after the order is COMPLETED, then retrieve/list. Responses include item snapshots and payments. Prisma Decimal values serialize as strings; trailing zeros may be omitted. This fixture has subtotal 50; active server tax can change the total.",
+          "item": [
+            {
+              "name": "Generate Invoice for Completed Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER on a completed order without invoice history. Any previous invoice, including VOID, returns 409. Only ADMIN/MANAGER may apply discounts or use the dedicated reissue route.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Generate invoice returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Generate invoice success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Invoice identity and OPEN status\",function(){pm.expect(json.data.invoice.id).to.be.a(\"string\");pm.expect(json.data.invoice.invoiceNumber).to.be.a(\"string\");pm.expect(json.data.invoice.status).to.eql(\"OPEN\");});",
+                      "pm.test(\"Fixture subtotal is 50\",function(){pm.expect(String(json.data.invoice.subtotal)).to.eql(\"50\");});",
+                      "pm.test(\"Item snapshots are present\",function(){pm.expect(json.data.invoice.items).to.be.an(\"array\").and.not.empty;});",
+                      "if(pm.response.code===201){",
+                      "  var i=json.data&&json.data.invoice;if(i&&i.id&&i.invoiceNumber&&i.totalAmount!==undefined){pm.collectionVariables.set(\"invoiceId\",i.id);pm.collectionVariables.set(\"invoiceNumber\",i.invoiceNumber);pm.collectionVariables.set(\"invoiceTotal\",String(i.totalAmount));pm.collectionVariables.set(\"paidAmount\",\"0.00\");pm.collectionVariables.set(\"remainingAmount\",String(i.amountDue));pm.collectionVariables.set(\"invoiceStatus\",i.status);if(i.taxId)pm.collectionVariables.set(\"taxId\",i.taxId);if(i.taxRate!==undefined)pm.collectionVariables.set(\"taxRate\",String(i.taxRate));}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Invoice by ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Returns invoice, item snapshots and payment collection.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Get invoice by ID returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Get invoice by ID success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"ID matches\",function(){pm.expect(json.data.invoice.id).to.eql(pm.collectionVariables.get(\"invoiceId\"));});",
+                      "pm.test(\"Items/payments are arrays\",function(){pm.expect(json.data.invoice.items).to.be.an(\"array\");pm.expect(json.data.invoice.payments).to.be.an(\"array\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Invoice by Order ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/order/{{orderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "order",
+                    "{{orderId}}"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. The order ID is the second supported invoice lookup identifier.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Get invoice by order ID returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Get invoice by order ID success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Invoice matches order\",function(){pm.expect(json.data.invoice.orderId).to.eql(pm.collectionVariables.get(\"orderId\"));pm.expect(json.data.invoice.id).to.eql(pm.collectionVariables.get(\"invoiceId\"));});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List Invoices (all filters)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing?page=1&limit=20&status=OPEN&orderType=DINE_IN&orderId={{orderId}}&invoiceNumber={{invoiceNumber}}&from=2020-01-01T00%3A00%3A00.000Z&to=2030-01-01T00%3A00%3A00.000Z",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "status",
+                      "value": "OPEN"
+                    },
+                    {
+                      "key": "orderType",
+                      "value": "DINE_IN"
+                    },
+                    {
+                      "key": "orderId",
+                      "value": "{{orderId}}"
+                    },
+                    {
+                      "key": "invoiceNumber",
+                      "value": "{{invoiceNumber}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "2020-01-01T00:00:00.000Z"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2030-01-01T00:00:00.000Z"
+                    }
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Supported: page>=1, limit 1-100; status OPEN/PARTIALLY_PAID/PAID/VOID; orderType DINE_IN/TAKEAWAY/DELIVERY; exact orderId; invoiceNumber substring; inclusive from/to on createdAt (from<=to).",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"List invoices returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"List invoices success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"List and pagination shape\",function(){pm.expect(json.data.invoices).to.be.an(\"array\");pm.expect(json.data.pagination.page).to.eql(1);pm.expect(json.data.pagination.limit).to.eql(20);pm.expect(json.data.pagination.total).to.be.a(\"number\");pm.expect(json.data.pagination.totalPages).to.be.a(\"number\");});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Payment Management",
+          "description": "Run partial CASH, same-key retry, CARD/UPI/WALLET, summary, final remainder, then history. With the setup price/quantity, subtotal is 50; one active tax may increase total. Keep payment amounts as decimal strings. The same key and same invoice/amount/method/reference replays the original payment (still 201); conflicting details return 409. Payment and invoice/order/table changes are transactional.",
+          "item": [
+            {
+              "name": "Record Partial Payment (CASH 10.00)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"10.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\",\n  \"reference\": \"Billing QA partial payment\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Requires invoice total above 10.00; seeds idempotency key for the identical retry. Clear paymentIdempotencyKey before a fresh test run.",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if(!pm.collectionVariables.get(\"paymentIdempotencyKey\"))pm.collectionVariables.set(\"paymentIdempotencyKey\",pm.variables.replaceIn(\"{{$guid}}\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Partial CASH payment returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Partial CASH payment success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Payment fields\",function(){pm.expect(json.data.payment.invoiceId).to.eql(pm.collectionVariables.get(\"invoiceId\"));pm.expect(json.data.payment.amount).to.eql(\"10\");pm.expect(json.data.payment.method).to.eql(\"CASH\");pm.expect(json.data.payment.status).to.eql(\"COMPLETED\");});",
+                      "if(pm.response.code===201){",
+                      "  function cents(v){var p=String(v).split(\".\");return parseInt(p[0]||\"0\",10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);}",
+                      "  function money(c){return String(Math.floor(c/100))+\".\"+String(c%100).padStart(2,\"0\");}",
+                      "  var p=json&&json.data&&json.data.payment;",
+                      "  if(p&&p.id&&p.amount!==undefined){pm.collectionVariables.set(\"paymentId\",p.id);var total=cents(pm.collectionVariables.get(\"invoiceTotal\")||\"0\"),paid=cents(pm.collectionVariables.get(\"paidAmount\")||\"0\")+cents(p.amount),due=Math.max(0,total-paid);pm.collectionVariables.set(\"paidAmount\",money(paid));pm.collectionVariables.set(\"remainingAmount\",money(due));pm.collectionVariables.set(\"invoiceStatus\",due===0?\"PAID\":\"PARTIALLY_PAID\");}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Retry Same Partial Payment (Idempotency)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"10.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\",\n  \"reference\": \"Billing QA partial payment\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Repeat the preceding request exactly. Expected 201 and same payment ID, with no second balance deduction.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Same payment retry returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Same payment retry success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Existing payment ID returned\",function(){pm.expect(json.data.payment.id).to.eql(pm.collectionVariables.get(\"paymentId\"));});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Record CARD Payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"1.00\",\n  \"method\": \"CARD\",\n  \"idempotencyKey\": \"billing-qa-card-{{$guid}}\",\n  \"reference\": \"Billing QA CARD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Records an additional 1.00 CARD payment. Run before final-balance payment.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"CARD payment returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"CARD payment success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Method and amount\",function(){pm.expect(json.data.payment.method).to.eql(\"CARD\");pm.expect(json.data.payment.amount).to.eql(\"1\");});",
+                      "if(pm.response.code===201){",
+                      "  function cents(v){var p=String(v).split(\".\");return parseInt(p[0]||\"0\",10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);}",
+                      "  function money(c){return String(Math.floor(c/100))+\".\"+String(c%100).padStart(2,\"0\");}",
+                      "  var p=json&&json.data&&json.data.payment;",
+                      "  if(p&&p.id&&p.amount!==undefined){pm.collectionVariables.set(\"paymentId\",p.id);var total=cents(pm.collectionVariables.get(\"invoiceTotal\")||\"0\"),paid=cents(pm.collectionVariables.get(\"paidAmount\")||\"0\")+cents(p.amount),due=Math.max(0,total-paid);pm.collectionVariables.set(\"paidAmount\",money(paid));pm.collectionVariables.set(\"remainingAmount\",money(due));pm.collectionVariables.set(\"invoiceStatus\",due===0?\"PAID\":\"PARTIALLY_PAID\");}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Record UPI Payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"1.00\",\n  \"method\": \"UPI\",\n  \"idempotencyKey\": \"billing-qa-upi-{{$guid}}\",\n  \"reference\": \"Billing QA UPI\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Records an additional 1.00 UPI payment. Run before final-balance payment.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"UPI payment returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"UPI payment success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Method and amount\",function(){pm.expect(json.data.payment.method).to.eql(\"UPI\");pm.expect(json.data.payment.amount).to.eql(\"1\");});",
+                      "if(pm.response.code===201){",
+                      "  function cents(v){var p=String(v).split(\".\");return parseInt(p[0]||\"0\",10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);}",
+                      "  function money(c){return String(Math.floor(c/100))+\".\"+String(c%100).padStart(2,\"0\");}",
+                      "  var p=json&&json.data&&json.data.payment;",
+                      "  if(p&&p.id&&p.amount!==undefined){pm.collectionVariables.set(\"paymentId\",p.id);var total=cents(pm.collectionVariables.get(\"invoiceTotal\")||\"0\"),paid=cents(pm.collectionVariables.get(\"paidAmount\")||\"0\")+cents(p.amount),due=Math.max(0,total-paid);pm.collectionVariables.set(\"paidAmount\",money(paid));pm.collectionVariables.set(\"remainingAmount\",money(due));pm.collectionVariables.set(\"invoiceStatus\",due===0?\"PAID\":\"PARTIALLY_PAID\");}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Record WALLET Payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"1.00\",\n  \"method\": \"WALLET\",\n  \"idempotencyKey\": \"billing-qa-wallet-{{$guid}}\",\n  \"reference\": \"Billing QA WALLET\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Records an additional 1.00 WALLET payment. Run before final-balance payment.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"WALLET payment returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"WALLET payment success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Method and amount\",function(){pm.expect(json.data.payment.method).to.eql(\"WALLET\");pm.expect(json.data.payment.amount).to.eql(\"1\");});",
+                      "if(pm.response.code===201){",
+                      "  function cents(v){var p=String(v).split(\".\");return parseInt(p[0]||\"0\",10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);}",
+                      "  function money(c){return String(Math.floor(c/100))+\".\"+String(c%100).padStart(2,\"0\");}",
+                      "  var p=json&&json.data&&json.data.payment;",
+                      "  if(p&&p.id&&p.amount!==undefined){pm.collectionVariables.set(\"paymentId\",p.id);var total=cents(pm.collectionVariables.get(\"invoiceTotal\")||\"0\"),paid=cents(pm.collectionVariables.get(\"paidAmount\")||\"0\")+cents(p.amount),due=Math.max(0,total-paid);pm.collectionVariables.set(\"paidAmount\",money(paid));pm.collectionVariables.set(\"remainingAmount\",money(due));pm.collectionVariables.set(\"invoiceStatus\",due===0?\"PAID\":\"PARTIALLY_PAID\");}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Summary after Partial Payments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "summary"
+                  ]
+                }
+              },
+              "description": "Refresh canonical server balance before paying final remainder. Updates paidAmount/remainingAmount without floating-point calculations.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Summary after partial payments returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Summary after partial payments success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "function c(v){var p=String(v).split(\".\");return parseInt(p[0],10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);} ",
+                      "pm.test(\"Still outstanding and balances reconcile\",function(){var s=json.data.summary;pm.expect(s.status).to.eql(\"PARTIALLY_PAID\");pm.expect(c(s.totalAmount)).to.eql(c(s.paidAmount)+c(s.outstandingAmount));});",
+                      "if(pm.response.code===200){",
+                      "  var s=json.data&&json.data.summary;if(s&&s.invoiceId===pm.collectionVariables.get(\"invoiceId\")){pm.collectionVariables.set(\"paidAmount\",String(s.paidAmount));pm.collectionVariables.set(\"remainingAmount\",String(s.outstandingAmount));pm.collectionVariables.set(\"invoiceStatus\",s.status);}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Record Final Payment (remaining balance)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"{{remainingAmount}}\",\n  \"method\": \"CARD\",\n  \"idempotencyKey\": \"billing-qa-final-{{$guid}}\",\n  \"reference\": \"Billing QA final balance\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Run after the summary request. Pays exact remainingAmount using CARD; requires a positive outstanding balance.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Final payment returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Final payment success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Paid exact previously fetched balance\",function(){pm.expect(json.data.payment.amount).to.eql(pm.collectionVariables.get(\"remainingAmount\"));});",
+                      "if(pm.response.code===201){",
+                      "  function cents(v){var p=String(v).split(\".\");return parseInt(p[0]||\"0\",10)*100+parseInt(((p[1]||\"\")+\"00\").slice(0,2),10);}",
+                      "  function money(c){return String(Math.floor(c/100))+\".\"+String(c%100).padStart(2,\"0\");}",
+                      "  var p=json&&json.data&&json.data.payment;",
+                      "  if(p&&p.id&&p.amount!==undefined){pm.collectionVariables.set(\"paymentId\",p.id);var total=cents(pm.collectionVariables.get(\"invoiceTotal\")||\"0\"),paid=cents(pm.collectionVariables.get(\"paidAmount\")||\"0\")+cents(p.amount),due=Math.max(0,total-paid);pm.collectionVariables.set(\"paidAmount\",money(paid));pm.collectionVariables.set(\"remainingAmount\",money(due));pm.collectionVariables.set(\"invoiceStatus\",due===0?\"PAID\":\"PARTIALLY_PAID\");}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Payment History",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER/CASHIER. Append-only history, oldest first; no pagination/filter and idempotency keys are not returned.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Payment history returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Payment history success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"History has expected methods\",function(){var a=json.data.payments;pm.expect(a).to.be.an(\"array\").and.have.lengthOf.at.least(5);pm.expect(a.map(function(x){return x.method;})).to.include.members([\"CASH\",\"CARD\",\"UPI\",\"WALLET\"]);});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Discount and Tax Handling",
+          "description": "Run List Eligible Discounts first to choose discountId (PERCENTAGE) and flatDiscountId (FLAT). This scenario requires both types and at most one active tax. Configuration is managed separately. The scenario creates/completes a separate takeaway order, generates a percentage-discount invoice (tax automatically applied if configured), updates it to a flat discount, then fetches summary. To test zero tax disable all active taxes out-of-band; multiple active rates intentionally conflict. For a full run through void, choose discounts that leave positive totals. To test automatic settlement separately, create with 100% off or update an OPEN invoice with a flat discount equal to the subtotal. After PAID, skip further edits, payments and void. Check the summary and GET /orders/{{scenarioOrderId}} for PAID.",
+          "item": [
+            {
+              "name": "List Eligible Discounts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/discounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "discounts"
+                  ]
+                },
+                "description": "ADMIN or MANAGER only. Copy a PERCENTAGE id from data.discounts into discountId and a FLAT id into flatDiscountId. Invoice validation checks the subtotal and current eligibility again."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Discount lookup returns 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"Returns only discount selection fields\", function () {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.discounts).to.be.an(\"array\");",
+                      "  body.data.discounts.forEach(function (discount) {",
+                      "    pm.expect(discount).to.have.keys(\"id\", \"name\", \"type\", \"value\");",
+                      "    pm.expect(discount.type).to.be.oneOf([\"PERCENTAGE\", \"FLAT\"]);",
+                      "    pm.expect(discount.value).to.be.a(\"string\");",
+                      "  });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create Discount Scenario TAKEAWAY Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderType\": \"TAKEAWAY\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 2,\n      \"modifierIds\": []\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders"
+                  ]
+                }
+              },
+              "description": "Creates separate scenarioOrderId. Then run its 5 status transitions in sequence to COMPLETED.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Create discount scenario order returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Create discount scenario order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "if(pm.response.code===201){",
+                      "  if(json.data.order&&json.data.order.id)pm.collectionVariables.set(\"scenarioOrderId\",json.data.order.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Accept Order (Discount Scenario)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{scenarioOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{scenarioOrderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER; required to complete the separate scenario order.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Scenario order ACCEPTED returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Scenario order ACCEPTED success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status reached ACCEPTED\",function(){pm.expect(json.data.order.status).to.eql(\"ACCEPTED\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Start Preparing Order (Discount Scenario)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PREPARING\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{scenarioOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{scenarioOrderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER; required to complete the separate scenario order.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Scenario order PREPARING returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Scenario order PREPARING success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status reached PREPARING\",function(){pm.expect(json.data.order.status).to.eql(\"PREPARING\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark Order Ready (Discount Scenario)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"READY\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{scenarioOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{scenarioOrderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER; required to complete the separate scenario order.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Scenario order READY returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Scenario order READY success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status reached READY\",function(){pm.expect(json.data.order.status).to.eql(\"READY\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mark Order Served (Discount Scenario)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"SERVED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{scenarioOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{scenarioOrderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER; required to complete the separate scenario order.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Scenario order SERVED returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Scenario order SERVED success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status reached SERVED\",function(){pm.expect(json.data.order.status).to.eql(\"SERVED\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Complete Order for Billing (Discount Scenario)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{scenarioOrderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{scenarioOrderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER; required to complete the separate scenario order.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Scenario order COMPLETED returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Scenario order COMPLETED success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Status reached COMPLETED\",function(){pm.expect(json.data.order.status).to.eql(\"COMPLETED\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Discount Reference (completed order)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{scenarioOrderId}}\",\n  \"discountId\": \"billing-postman-no-such-discount\",\n  \"discountReason\": \"QA invalid discount reference\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Run after the scenario order reaches COMPLETED and before successful invoice creation. Expected 404; the failed attempt creates no invoice.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing discount returns 404\",function(){pm.response.to.have.status(404);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.eql(\"Discount not found or inactive\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Generate Invoice with Percentage Discount",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{scenarioOrderId}}\",\n  \"discountId\": \"{{discountId}}\",\n  \"discountReason\": \"Billing QA percentage discount\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Requires ADMIN/MANAGER, active PERCENTAGE discount ID in discountId and reason. Exactly one active tax is applied automatically; zero means no tax; multiple means 409. Tax/discount setup has no API. Use 100% for zero-total creation. Skip the flat update and void if PAID.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Percentage discount invoice returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Percentage discount invoice success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Discount and settlement status\", function () { var i = json.data.invoice; pm.expect(i.discountId).to.eql(pm.variables.get(\"discountId\")); pm.expect(i.taxableAmount).to.be.a(\"string\"); pm.expect(i.status).to.eql(i.totalAmount === \"0\" ? \"PAID\" : \"OPEN\"); pm.expect(i.amountDue).to.eql(i.totalAmount); pm.expect(i.amountPaid).to.eql(\"0\"); pm.expect(i.changeAmount).to.eql(\"0\"); pm.expect(i.payments).to.eql([]); });",
+                      "if(pm.response.code===201){",
+                      "  var i=json.data&&json.data.invoice;if(i&&i.id){pm.collectionVariables.set(\"scenarioInvoiceId\",i.id);pm.collectionVariables.set(\"scenarioInvoiceNumber\",i.invoiceNumber);pm.collectionVariables.set(\"scenarioInvoiceTotal\",String(i.totalAmount));if(i.taxId)pm.collectionVariables.set(\"taxId\",i.taxId);}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change to Flat Discount on Open Invoice",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"discountId\": \"{{flatDiscountId}}\",\n  \"discountReason\": \"Billing QA flat discount\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER only in practice. Requires active FLAT discount ID in flatDiscountId. Invoice must still be OPEN. Use the exact subtotal for zero-total settlement on update. Skip void if PAID.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Apply flat discount returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Apply flat discount success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Discount and settlement status\", function () { var i = json.data.invoice; pm.expect(i.discountId).to.eql(pm.variables.get(\"flatDiscountId\")); pm.expect(i.taxableAmount).to.be.a(\"string\"); pm.expect(i.status).to.eql(i.totalAmount === \"0\" ? \"PAID\" : \"OPEN\"); pm.expect(i.amountDue).to.eql(i.totalAmount); pm.expect(i.amountPaid).to.eql(\"0\"); pm.expect(i.changeAmount).to.eql(\"0\"); pm.expect(i.payments).to.eql([]); pm.expect(i.discountReason).to.eql(\"Billing QA flat discount\"); });",
+                      "if(pm.response.code===200){",
+                      "  if(json.data&&json.data.invoice&&json.data.invoice.totalAmount!==undefined)pm.collectionVariables.set(\"scenarioInvoiceTotal\",String(json.data.invoice.totalAmount));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Discount Scenario Summary",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "summary"
+                  ]
+                }
+              },
+              "description": "Confirms discount/tax and outstanding server amounts; no payments have been made.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Discount summary returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Discount summary success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Balance and settlement status\",function(){var s=json.data.summary;pm.expect(s.invoiceId).to.eql(pm.collectionVariables.get(\"scenarioInvoiceId\"));pm.expect(s.status).to.eql(s.totalAmount === \"0\" ? \"PAID\" : \"OPEN\");pm.expect(s.paidAmount).to.eql(\"0\");pm.expect(s.outstandingAmount).to.eql(s.totalAmount);});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Billing Lifecycle",
+          "description": "After final payment, verify summary status PAID and outstanding 0, linked order status PAID, and DINE_IN table AVAILABLE (unless another active order occupies it). The separate open discount scenario invoice can be voided by ADMIN/MANAGER; voiding is allowed only from OPEN.",
+          "item": [
+            {
+              "name": "Get Final Invoice Summary",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "summary"
+                  ]
+                }
+              },
+              "description": "Run after the final payment. Canonical paid/outstanding totals and PAID status.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Final summary returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Final summary success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Fully paid with zero outstanding\",function(){var s=json.data.summary;pm.expect(s.status).to.eql(\"PAID\");pm.expect(String(s.outstandingAmount)).to.eql(\"0\");pm.expect(String(s.paidAmount)).to.eql(String(s.totalAmount));});",
+                      "if(pm.response.code===200){",
+                      "  var s=json.data&&json.data.summary;if(s&&s.status===\"PAID\"){pm.collectionVariables.set(\"paidAmount\",String(s.paidAmount));pm.collectionVariables.set(\"remainingAmount\",String(s.outstandingAmount));pm.collectionVariables.set(\"invoiceStatus\",s.status);}",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify Order is PAID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}"
+                  ]
+                }
+              },
+              "description": "Billing updates the linked order to PAID when invoice balance reaches zero.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Paid order returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Paid order success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Order status is PAID\",function(){pm.expect(json.data.order.status).to.eql(\"PAID\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify DINE_IN Table is AVAILABLE",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/dining-tables/{{tableId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "dining-tables",
+                    "{{tableId}}"
+                  ]
+                }
+              },
+              "description": "Table is released only after full payment, and only if no other active order occupies it.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Released table returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Released table success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Table is AVAILABLE\",function(){pm.expect(json.data.table.status).to.eql(\"AVAILABLE\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Void Open Discount Scenario Invoice",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Billing QA void scenario\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/void",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "void"
+                  ]
+                }
+              },
+              "description": "ADMIN/MANAGER only. Run after the discount scenario summary, while the invoice is OPEN and unpaid. Void reason required.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Void invoice returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Void invoice success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Invoice is VOID\",function(){pm.expect(json.data.invoice.status).to.eql(\"VOID\");pm.expect(json.data.invoice.voidReason).to.eql(\"Billing QA void scenario\");});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Invoice Recovery (Flagged; Run After Void)",
+          "description": "Staging only. Enable BILLING_INVOICE_REISSUE_ENABLED=true and void the unpaid scenario invoice first. Use cashierToken for the two denials and an ADMIN/MANAGER accessToken for recovery. Only one reissue request runs per void. Set reissueWithDiscount to true for an explicit discount, otherwise omit both fields. Both paths preserve the original tax rate.",
+          "item": [
+            {
+              "name": "Reject Ordinary Creation After Void",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashierToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{scenarioOrderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Use the Cashier token after voiding the scenario invoice and before authorized recovery.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Cashier cannot bypass recovery\", function () { pm.response.to.have.status(409); pm.expect(pm.response.json().success).to.eql(false); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject Cashier Reissue",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashierToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recoveryReason\": \"Approved staging billing correction\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/reissue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "reissue"
+                  ]
+                }
+              },
+              "description": "Use the Cashier token after voiding the scenario invoice and before authorized recovery.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Cashier cannot bypass recovery\", function () { pm.response.to.have.status(403); pm.expect(pm.response.json().success).to.eql(false); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reissue Without Discount",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recoveryReason\": \"Approved staging billing correction\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/reissue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "reissue"
+                  ]
+                }
+              },
+              "description": "Default recovery. No discount is carried over, even if the original invoice was discounted.",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.variables.get(\"reissueWithDiscount\") === \"true\") pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Reissue returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Reissue success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.eql(\"Invoice reissued successfully\");});",
+                      "pm.test(\"Replacement lineage is returned\",function(){var i=json.data.invoice;pm.expect(i.replacesInvoiceId).to.eql(pm.collectionVariables.get(\"scenarioInvoiceId\"));pm.expect(i.replacementInvoiceId).to.eql(null);});",
+                      "pm.test(\"No discount carried over\", function () { var i=json.data.invoice; pm.expect(i.discountId).to.eql(null); pm.expect(i.discountReason).to.eql(null); pm.expect(i.discountAmount).to.eql(\"0\"); });",
+                      "pm.test(\"Settlement matches total\", function () { var i=json.data.invoice; pm.expect(i.status).to.eql(i.totalAmount === \"0\" ? \"PAID\" : \"OPEN\"); pm.expect(i.amountDue).to.eql(i.totalAmount); pm.expect(i.payments).to.eql([]); });",
+                      "if(pm.response.code===201){var i=json.data&&json.data.invoice;if(i&&i.id){pm.collectionVariables.set(\"replacementInvoiceId\",i.id);pm.collectionVariables.set(\"replacementInvoiceNumber\",i.invoiceNumber);}}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reissue With Explicit Discount",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recoveryReason\": \"Approved staging billing correction\",\n  \"discountId\": \"{{discountId}}\",\n  \"discountReason\": \"Approved staging discount\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/reissue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "reissue"
+                  ]
+                }
+              },
+              "description": "Set reissueWithDiscount to true and select an eligible discountId. The current value applies.",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.variables.get(\"reissueWithDiscount\") !== \"true\") pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Reissue returns 201\",function(){pm.response.to.have.status(201);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Reissue success envelope\",function(){pm.expect(json.success).to.eql(true);pm.expect(json.data).to.be.an(\"object\");pm.expect(json.message).to.eql(\"Invoice reissued successfully\");});",
+                      "pm.test(\"Replacement lineage is returned\",function(){var i=json.data.invoice;pm.expect(i.replacesInvoiceId).to.eql(pm.collectionVariables.get(\"scenarioInvoiceId\"));pm.expect(i.replacementInvoiceId).to.eql(null);});",
+                      "pm.test(\"Selected discount and new reason\", function () { var i=json.data.invoice; pm.expect(i.discountId).to.eql(pm.variables.get(\"discountId\")); pm.expect(i.discountReason).to.eql(\"Approved staging discount\"); });",
+                      "pm.test(\"Settlement matches total\", function () { var i=json.data.invoice; pm.expect(i.status).to.eql(i.totalAmount === \"0\" ? \"PAID\" : \"OPEN\"); pm.expect(i.amountDue).to.eql(i.totalAmount); pm.expect(i.payments).to.eql([]); });",
+                      "if(pm.response.code===201){var i=json.data&&json.data.invoice;if(i&&i.id){pm.collectionVariables.set(\"replacementInvoiceId\",i.id);pm.collectionVariables.set(\"replacementInvoiceNumber\",i.invoiceNumber);}}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify Voided Predecessor Replacement",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}"
+                  ]
+                }
+              },
+              "description": "Verifies the historical void invoice exposes its direct replacementInvoiceId.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Predecessor lookup returns 200\",function(){pm.response.to.have.status(200);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Predecessor points to replacement\",function(){pm.expect(json.data.invoice.replacementInvoiceId).to.eql(pm.collectionVariables.get(\"replacementInvoiceId\"));pm.expect(json.data.invoice.replacesInvoiceId).to.eql(null);});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Negative and Edge Case Testing",
+          "description": "Run only after you have a valid setup. Most negative requests are non-mutating; duplicate idempotency and incomplete-order checks do not change successful workflow variables. Run idempotency conflict after partial payment, permission checks after role logins, and fully-paid cases only after final payment. Billing Zod errors return 400 with {success:false,message,errors}; business conflicts use 409. Do not send API requests against production. Run overpayment while an amount is still due, and idempotency conflict after partial payment but before final settlement; fully-paid checks belong after the final payment.",
+          "item": [
+            {
+              "name": "Missing Authentication Token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}"
+                  ]
+                }
+              },
+              "description": "Expected 401; no token header.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing token returns 401\",function(){pm.response.to.have.status(401);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Authentication Token",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{invalidToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}"
+                  ]
+                }
+              },
+              "description": "Expected 401; token is a placeholder, never a credential.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Invalid token returns 401\",function(){pm.response.to.have.status(401);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "WAITER Cannot Access Billing",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{waiterToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}"
+                  ]
+                }
+              },
+              "description": "Expected 403; first run Login as WAITER and use waiterToken.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"WAITER access returns 403\",function(){pm.response.to.have.status(403);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"WAITER access message\",function(){pm.expect(json.message).to.eql(\"Forbidden\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Order ID on Invoice Generation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Expected 400 from Zod for blank orderId.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Blank order ID returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Nonexistent Order on Invoice Generation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"billing-postman-no-such-order\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Expected 404 for a valid-looking but nonexistent order ID.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing order returns 404\",function(){pm.response.to.have.status(404);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Missing order message\",function(){pm.expect(json.message).to.eql(\"Order not found\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Incomplete Order Cannot Be Invoiced",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{pendingOrderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Use pendingOrderId from Setup; expected 409. Does not alter invoiceId.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Incomplete order returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Incomplete order message\",function(){pm.expect(json.message).to.eql(\"Only COMPLETED orders can be invoiced\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicate Invoice Generation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Run only after successful invoice generation; expected 409. Existing invoice is preserved.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Duplicate invoice returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Duplicate invoice message\",function(){pm.expect(json.message).to.eql(\"Invoice already exists for this order\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invoice Lookup with Blank ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/%20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "%20"
+                  ]
+                }
+              },
+              "description": "Expected 400 because a whitespace-only invoice ID fails the Zod non-empty path parameter check.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Blank invoice ID returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Validation error envelope\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Nonexistent Invoice Details",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing/billing-postman-no-such-invoice",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "billing-postman-no-such-invoice"
+                  ]
+                }
+              },
+              "description": "Expected 404; does not change collection variables.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing invoice returns 404\",function(){pm.response.to.have.status(404);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Missing invoice message\",function(){pm.expect(json.message).to.eql(\"Invoice not found\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invoice Generation Missing Body Fields",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ]
+                }
+              },
+              "description": "Expected 400 validation error; body deliberately lacks orderId.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing required fields returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Invoice List Pagination",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/billing?page=0&limit=101",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "101"
+                    }
+                  ]
+                }
+              },
+              "description": "Expected 400; page must be >=1 and limit 1-100.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Invalid pagination returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Idempotency Key Reused with Different Details",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"11.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\",\n  \"reference\": \"Billing QA partial payment\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Run after Partial CASH Payment with same key and different amount; expected 409.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Conflicting idempotency key returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Conflicting idempotency key message\",function(){pm.expect(json.message).to.eql(\"Idempotency key conflicts with an existing payment\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Missing Payment Fields",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Expected 400; missing amount, method, and idempotencyKey.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing payment fields returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalid Payment Method",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"1.00\",\n  \"method\": \"CHEQUE\",\n  \"idempotencyKey\": \"billing-qa-invalid-method-{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Expected 400; method enum is CASH, CARD, UPI, WALLET.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Invalid payment method returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Zero Payment Amount",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"0\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"billing-qa-zero-{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Expected 400; amount must be positive.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Zero payment returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Zero payment message\",function(){pm.expect(json.message).to.eql(\"Amount must be greater than 0\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Negative Payment Amount",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"-1.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"billing-qa-negative-{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Expected 400 from decimal format validation.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Negative payment returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Overpayment Rejected",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"99999999.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"billing-qa-overpay-{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Expected 409. Run before the final payment, while this invoice still has an outstanding balance; amount deliberately exceeds the fixture balance.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Overpayment returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Overpayment message\",function(){pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CASHIER Cannot Void Invoice",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashierToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Negative permission check\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/void",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "void"
+                  ]
+                }
+              },
+              "description": "Expected 403; requires CASHIER token and an open invoice.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"CASHIER cannot void returns 403\",function(){pm.response.to.have.status(403);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"CASHIER cannot void message\",function(){pm.expect(json.message).to.eql(\"Forbidden\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Void Requires Reason",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{scenarioInvoiceId}}/void",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{scenarioInvoiceId}}",
+                    "void"
+                  ]
+                }
+              },
+              "description": "Expected 400 validation error; run before successful void.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Missing void reason returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Order API Cannot Set PAID Status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"PAID\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "orders",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                }
+              },
+              "description": "Expected 400; PAID is not an allowed order API transition value. Billing controls the paid update.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Unsupported order status returns 400\",function(){pm.response.to.have.status(400);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Payment Against Fully Paid Invoice",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": \"1.00\",\n  \"method\": \"CASH\",\n  \"idempotencyKey\": \"billing-qa-already-paid-{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "payments"
+                  ]
+                }
+              },
+              "description": "Run only after full payment; expected 409. Uses new key and does not change variables.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Payment after paid returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Payment after paid message\",function(){pm.expect(json.message).to.eql(\"Payments are not allowed for this invoice\");});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Void Fully Paid Invoice",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Should not be allowed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/billing/{{invoiceId}}/void",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "billing",
+                    "{{invoiceId}}",
+                    "void"
+                  ]
+                }
+              },
+              "description": "Run after full payment; expected 409 because only OPEN invoices may be voided.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Void paid invoice returns 409\",function(){pm.response.to.have.status(409);});",
+                      "var json=pm.response.json();",
+                      "pm.test(\"Error response format\",function(){pm.expect(json.success).to.eql(false);pm.expect(json.message).to.be.a(\"string\");});",
+                      "pm.test(\"Void paid invoice message\",function(){pm.expect(json.message).to.eql(\"Only OPEN invoices can be voided\");});"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         }
